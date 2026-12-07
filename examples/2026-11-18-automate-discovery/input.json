@@ -1,0 +1,78 @@
+{
+  "run_id": "2026-11-18-automate-discovery",
+  "capture_date": "2026-11-18",
+  "target_region": "United States",
+  "rubric_version": "industrial-v1",
+  "brief_limit": 30,
+  "themes": ["manufacturing", "robotics", "industrial automation"],
+  "collection_method": "Manual web research using public organizer, accelerator, and company pages",
+  "content_format": "Paraphrased public research notes used as evidence for this manual pilot.",
+  "searches": {
+    "web": [
+      {"query": "Automate 2026 Startup Challenge finalists robotics"},
+      {"query": "Mbodi AI company accelerator profile"},
+      {"query": "Mowito Robotics company products United States"}
+    ]
+  },
+  "coverage": [
+    {"source": "manual_web", "status": "results", "count": 6},
+    {"source": "exa", "status": "unavailable", "reason": "Starter key has not been configured for this pilot"},
+    {"source": "reddit", "status": "unavailable", "reason": "Approved free access has not been configured for this pilot"}
+  ],
+  "sources": [
+    {
+      "id": "automate-finalists-2026",
+      "url": "https://www.automateshow.com/blog/automate-news/see-the-future-of-automation-innovation-awards-and-startup-finalists-announced",
+      "source_type": "event_organizer",
+      "title": "Automate 2026 startup finalists",
+      "published_date": "2026-06-17",
+      "capture_date": "2026-11-18",
+      "text": "Automate announced ten startup pitch finalists for 2026. Axomind develops AI for industrial operations. CeiliX develops industrial automation software. Copper Robotics works on making industrial robot deployment easier. Daxo Robotics works on robot autonomy. Hardhat Robotics targets construction and field work. KoiReader develops machine vision and information extraction. Luffy AI develops adaptive intelligence for machines. Mbodi AI develops embodied AI. Mowito Robotics works on robot navigation and autonomy. EV Bots automates charging and inspection for electric vehicle fleets. The same article also lists established suppliers in separate innovation award categories. A startup finalist listing supports discovery, but gives incomplete evidence about financing, company size, and country."
+    },
+    {
+      "id": "mbodi-company",
+      "url": "https://www.mbodi.ai/",
+      "source_type": "company",
+      "title": "Mbodi company website",
+      "published_date": null,
+      "capture_date": "2026-11-18",
+      "text": "Mbodi markets software for teaching industrial robots tasks through spoken instructions and demonstrations. The site describes adapting robot behavior when parts or operating conditions change and sharing learned skills across machines and facilities. It claims production reliability and links to coverage of an ABB robotics startup competition. The home page alone gives insufficient evidence of the latest financing round or current headcount."
+    },
+    {
+      "id": "mbodi-yc",
+      "url": "https://www.ycombinator.com/companies/mbodi-ai",
+      "source_type": "accelerator",
+      "title": "Mbodi AI accelerator profile",
+      "published_date": null,
+      "capture_date": "2026-11-18",
+      "text": "Y Combinator lists Mbodi AI as an active Spring 2025 company, founded in 2024, with a team of six and a New York City location. The profile describes natural-language teaching of industrial robots and commercialization work with ABB. Its two cofounders have software infrastructure and robotics or deep learning experience. For the saved coursework record they are identified as Founder A and Founder B. The profile provides a company identity and early commercialization evidence, but does not state the latest financing round. Team size and operating location are profile claims as of the capture date."
+    },
+    {
+      "id": "mbodi-launch",
+      "url": "https://www.mbodi.ai/articles-news/mbodi-ai-yc-launch-embodied-ai-for-industrial-robotics",
+      "source_type": "company_announcement",
+      "title": "Mbodi accelerator launch announcement",
+      "published_date": "2025-05-21",
+      "capture_date": "2026-11-18",
+      "text": "Mbodi's launch announcement describes an embodied AI platform for giving industrial robots new skills using demonstrations and language. The company reports an ABB commercialization agreement after a startup challenge win. It describes moving toward customer deployments. These are dated company claims that require current verification before interpreting them as today's commercial traction."
+    },
+    {
+      "id": "mowito-exhibitor",
+      "url": "https://www.automateshow.com/prior-exhibitors/mowito-robotics-inc",
+      "source_type": "event_exhibitor",
+      "title": "Mowito Robotics exhibitor profile",
+      "published_date": null,
+      "capture_date": "2026-11-18",
+      "text": "The exhibitor profile identifies Mowito Robotics Inc., links to mowito.ai, and lists Detroit, Michigan, United States as its business location. It describes vision and tactile or force-guided robots for fastening and assembly. The exhibitor reports deployments at Denso and Tweezerman factories. These are supplier-reported deployment claims. Funding stage, latest round, and current employee count are absent."
+    },
+    {
+      "id": "mowito-company",
+      "url": "https://www.mowito.ai/",
+      "source_type": "company",
+      "title": "Mowito company website",
+      "published_date": null,
+      "capture_date": "2026-11-18",
+      "text": "Mowito describes NeuralPick software for robot arms used in precision assembly, inspection, and machine loading or unloading. It markets vision and force feedback that allow robots to handle changing part positions without fixed fixtures. The website lists locations in Bengaluru, India, and Detroit, United States. Its product and performance descriptions are company marketing claims. The captured page does not state the latest funding round or team size."
+    }
+  ]
+}

@@ -1,0 +1,569 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitions" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.50.1">
+  <bpmn:collaboration id="collaboration">
+    <bpmn:participant id="workflow" name="Industrial startup brief preparation" processRef="workflow_process" />
+    <bpmn:participant id="morning_review" name="Morning brief release and review" processRef="morning_review_process" />
+  </bpmn:collaboration>
+  <bpmn:process id="workflow_process" isExecutable="false">
+    <bpmn:laneSet id="lanes">
+      <bpmn:lane id="lane_human" name="HUMAN operator" />
+      <bpmn:lane id="lane_agent" name="AI AGENT">
+        <bpmn:flowNodeRef>plan_source_searches</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>extract_startup_signals</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>grade_candidates</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>prepare_sourcing_brief</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>morning_brief_prepared</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_program" name="PROGRAM">
+        <bpmn:flowNodeRef>public_profile_selected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>save_public_profile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>collect_source_evidence</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>validate_source_review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>source_review_valid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>source_review_held</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>resolve_company_identities</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rank_and_select_candidates</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="public_profile_selected" name="7:00 a.m. preparation time">
+      <bpmn:documentation>Every day at 7:00 a.m. America/Detroit. The preparation start is provisional.</bpmn:documentation>
+      <bpmn:outgoing>to_save_profile</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="daily_preparation_timer" />
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="save_public_profile" name="Load saved run scope">
+      <bpmn:incoming>to_save_profile</bpmn:incoming>
+      <bpmn:outgoing>to_plan_searches</bpmn:outgoing>
+      <bpmn:property id="load_saved_run_scope_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="load_reads_settings">
+        <bpmn:sourceRef>run_settings</bpmn:sourceRef>
+        <bpmn:targetRef>load_saved_run_scope_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="save_writes_profile">
+        <bpmn:targetRef>saved_profile</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:serviceTask id="plan_source_searches" name="Plan source searches">
+      <bpmn:documentation>Save search queries for Exa, NSF Awards, and any approved Reddit access in the run input.</bpmn:documentation>
+      <bpmn:incoming>to_plan_searches</bpmn:incoming>
+      <bpmn:outgoing>to_collect_evidence</bpmn:outgoing>
+      <bpmn:property id="plan_source_searches_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="plan_reads_scope">
+        <bpmn:sourceRef>saved_profile</bpmn:sourceRef>
+        <bpmn:targetRef>plan_source_searches_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="plan_writes_searches">
+        <bpmn:targetRef>saved_profile</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:scriptTask id="collect_source_evidence" name="Collect source evidence&#10;collect_sources.py">
+      <bpmn:documentation>ps5/collect_sources.py
+Use Exa Starter and NSF Awards to save evidence and coverage. With approved free Reddit access, return discovery links for independent verification.</bpmn:documentation>
+      <bpmn:incoming>to_collect_evidence</bpmn:incoming>
+      <bpmn:outgoing>to_extract_signals</bpmn:outgoing>
+      <bpmn:property id="collect_source_evidence_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="collector_reads_searches">
+        <bpmn:sourceRef>saved_profile</bpmn:sourceRef>
+        <bpmn:targetRef>collect_source_evidence_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="collector_writes_evidence">
+        <bpmn:targetRef>collected_evidence</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:serviceTask id="extract_startup_signals" name="Verify source evidence&#10;verify-sources.md">
+      <bpmn:documentation>ps5/skills/verify-sources/SKILL.md
+Use a fresh session without tools or credentials. Review the raw source records and return only decisions and cited factual paraphrases.</bpmn:documentation>
+      <bpmn:incoming>to_extract_signals</bpmn:incoming>
+      <bpmn:outgoing>to_validate_source_review</bpmn:outgoing>
+      <bpmn:property id="extract_startup_signals_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="extract_reads_evidence">
+        <bpmn:sourceRef>collected_evidence</bpmn:sourceRef>
+        <bpmn:targetRef>extract_startup_signals_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="extract_writes_leads">
+        <bpmn:targetRef>discovered_leads</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:scriptTask id="validate_source_review" name="Validate source review&#10;validate_evidence.py">
+      <bpmn:documentation>ps5/validate_evidence.py
+Check the input digest, review decisions, allowed fields, and citations. Give downstream steps only the validated evidence.</bpmn:documentation>
+      <bpmn:incoming>to_validate_source_review</bpmn:incoming>
+      <bpmn:outgoing>to_source_review_valid</bpmn:outgoing>
+      <bpmn:property id="validate_source_review_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="validation_reads_review">
+        <bpmn:sourceRef>discovered_leads</bpmn:sourceRef>
+        <bpmn:targetRef>validate_source_review_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="validation_reads_raw_source_index">
+        <bpmn:sourceRef>collected_evidence</bpmn:sourceRef>
+        <bpmn:targetRef>validate_source_review_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="validation_writes_verified_leads">
+        <bpmn:targetRef>verified_leads</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="source_review_valid" name="Source review valid?">
+      <bpmn:incoming>to_source_review_valid</bpmn:incoming>
+      <bpmn:outgoing>to_resolve_identities</bpmn:outgoing>
+      <bpmn:outgoing>to_source_review_held</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="source_review_held" name="Source review held">
+      <bpmn:incoming>to_source_review_held</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:scriptTask id="resolve_company_identities" name="Resolve company identities">
+      <bpmn:incoming>to_resolve_identities</bpmn:incoming>
+      <bpmn:outgoing>to_grade_candidates</bpmn:outgoing>
+      <bpmn:property id="resolve_company_identities_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="resolve_reads_leads">
+        <bpmn:sourceRef>verified_leads</bpmn:sourceRef>
+        <bpmn:targetRef>resolve_company_identities_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="resolve_writes_candidates">
+        <bpmn:targetRef>candidates</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:serviceTask id="grade_candidates" name="Grade candidates">
+      <bpmn:incoming>to_grade_candidates</bpmn:incoming>
+      <bpmn:outgoing>to_rank_candidates</bpmn:outgoing>
+      <bpmn:property id="grade_candidates_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="grade_reads_candidates">
+        <bpmn:sourceRef>candidates</bpmn:sourceRef>
+        <bpmn:targetRef>grade_candidates_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="grade_reads_evidence">
+        <bpmn:sourceRef>grading_evidence</bpmn:sourceRef>
+        <bpmn:targetRef>grade_candidates_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="grade_writes_scores">
+        <bpmn:targetRef>scores</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:scriptTask id="rank_and_select_candidates" name="Rank and select candidates">
+      <bpmn:incoming>to_rank_candidates</bpmn:incoming>
+      <bpmn:outgoing>to_prepare_brief</bpmn:outgoing>
+      <bpmn:property id="rank_and_select_candidates_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="rank_reads_candidates">
+        <bpmn:sourceRef>candidates_for_ranking</bpmn:sourceRef>
+        <bpmn:targetRef>rank_and_select_candidates_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="rank_reads_scores">
+        <bpmn:sourceRef>scores</bpmn:sourceRef>
+        <bpmn:targetRef>rank_and_select_candidates_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="rank_reads_evidence">
+        <bpmn:sourceRef>grading_evidence</bpmn:sourceRef>
+        <bpmn:targetRef>rank_and_select_candidates_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="rank_writes_shortlist">
+        <bpmn:targetRef>shortlist</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:serviceTask id="prepare_sourcing_brief" name="Write partner brief">
+      <bpmn:incoming>to_prepare_brief</bpmn:incoming>
+      <bpmn:outgoing>to_morning_brief_prepared</bpmn:outgoing>
+      <bpmn:property id="prepare_brief_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="brief_reads_shortlist">
+        <bpmn:sourceRef>shortlist</bpmn:sourceRef>
+        <bpmn:targetRef>prepare_brief_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="prepare_writes_brief">
+        <bpmn:targetRef>sourcing_brief</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="morning_brief_prepared" name="dated brief prepared">
+      <bpmn:incoming>to_morning_brief_prepared</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="run_settings" name="Sourcing settings (settings.json)" />
+    <bpmn:dataStoreReference id="saved_profile" name="Run input (input.json)" />
+    <bpmn:dataStoreReference id="collected_evidence" name="Raw source evidence (input.json)" />
+    <bpmn:dataStoreReference id="discovered_leads" name="Source review (verification.json)" />
+    <bpmn:dataStoreReference id="verified_leads" name="Verified leads (verified.json)" />
+    <bpmn:dataStoreReference id="candidates" name="Distinct candidates (candidates.json)" />
+    <bpmn:dataStoreReference id="candidates_for_ranking" name="Distinct candidates (candidates.json)" />
+    <bpmn:dataStoreReference id="grading_evidence" name="Verified leads (verified.json)" />
+    <bpmn:dataStoreReference id="scores" name="Candidate grades (scores.json)" />
+    <bpmn:dataStoreReference id="shortlist" name="Ranked shortlist (shortlist.json)" />
+    <bpmn:sequenceFlow id="to_save_profile" sourceRef="public_profile_selected" targetRef="save_public_profile" />
+    <bpmn:sequenceFlow id="to_plan_searches" sourceRef="save_public_profile" targetRef="plan_source_searches" />
+    <bpmn:sequenceFlow id="to_collect_evidence" sourceRef="plan_source_searches" targetRef="collect_source_evidence" />
+    <bpmn:sequenceFlow id="to_extract_signals" sourceRef="collect_source_evidence" targetRef="extract_startup_signals" />
+    <bpmn:sequenceFlow id="to_validate_source_review" sourceRef="extract_startup_signals" targetRef="validate_source_review" />
+    <bpmn:sequenceFlow id="to_source_review_valid" sourceRef="validate_source_review" targetRef="source_review_valid" />
+    <bpmn:sequenceFlow id="to_resolve_identities" name="Valid" sourceRef="source_review_valid" targetRef="resolve_company_identities" />
+    <bpmn:sequenceFlow id="to_source_review_held" name="Invalid" sourceRef="source_review_valid" targetRef="source_review_held" />
+    <bpmn:sequenceFlow id="to_grade_candidates" sourceRef="resolve_company_identities" targetRef="grade_candidates" />
+    <bpmn:sequenceFlow id="to_rank_candidates" sourceRef="grade_candidates" targetRef="rank_and_select_candidates" />
+    <bpmn:sequenceFlow id="to_prepare_brief" sourceRef="rank_and_select_candidates" targetRef="prepare_sourcing_brief" />
+    <bpmn:sequenceFlow id="to_morning_brief_prepared" sourceRef="prepare_sourcing_brief" targetRef="morning_brief_prepared" />
+    <bpmn:dataStoreReference id="sourcing_brief" name="Dated partner brief (output.md)" />
+  </bpmn:process>
+  <bpmn:process id="morning_review_process" isExecutable="false">
+    <bpmn:laneSet id="morning_review_lanes">
+      <bpmn:lane id="morning_review_human" name="HUMAN operator">
+        <bpmn:flowNodeRef>review_sourcing_brief</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>partner_review_recorded</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="morning_review_agent" name="AI AGENT" />
+      <bpmn:lane id="morning_review_program" name="PROGRAM">
+        <bpmn:flowNodeRef>morning_release_time</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>publish_morning_brief</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="morning_release_time" name="8:00 a.m. release time">
+      <bpmn:documentation>Every day at 8:00 a.m. America/Detroit.</bpmn:documentation>
+      <bpmn:outgoing>to_publish_morning_brief</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="morning_release_timer" />
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="publish_morning_brief" name="Publish morning brief">
+      <bpmn:incoming>to_publish_morning_brief</bpmn:incoming>
+      <bpmn:outgoing>to_review_brief</bpmn:outgoing>
+      <bpmn:property id="publish_morning_brief_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="publish_reads_prepared_brief">
+        <bpmn:sourceRef>prepared_brief_for_release</bpmn:sourceRef>
+        <bpmn:targetRef>publish_morning_brief_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="publish_writes_morning_brief">
+        <bpmn:targetRef>published_morning_brief</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:userTask id="review_sourcing_brief" name="Review brief and mark leads">
+      <bpmn:incoming>to_review_brief</bpmn:incoming>
+      <bpmn:outgoing>to_partner_review_recorded</bpmn:outgoing>
+      <bpmn:property id="review_brief_input" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="review_reads_brief">
+        <bpmn:sourceRef>published_morning_brief</bpmn:sourceRef>
+        <bpmn:targetRef>review_brief_input</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="review_writes_decisions">
+        <bpmn:targetRef>morning_review_decisions</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:endEvent id="partner_review_recorded" name="partner review recorded">
+      <bpmn:incoming>to_partner_review_recorded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="prepared_brief_for_release" name="Dated partner brief (output.md)" />
+    <bpmn:dataStoreReference id="published_morning_brief" name="Morning brief link and status (morning.md)" />
+    <bpmn:dataStoreReference id="morning_review_decisions" name="Review decisions (review.json)" />
+    <bpmn:sequenceFlow id="to_publish_morning_brief" sourceRef="morning_release_time" targetRef="publish_morning_brief" />
+    <bpmn:sequenceFlow id="to_review_brief" sourceRef="publish_morning_brief" targetRef="review_sourcing_brief" />
+    <bpmn:sequenceFlow id="to_partner_review_recorded" sourceRef="review_sourcing_brief" targetRef="partner_review_recorded" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="collaboration">
+      <bpmndi:BPMNShape id="workflow_di" bpmnElement="workflow" isHorizontal="true">
+        <dc:Bounds x="134" y="115" width="1968" height="630" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_program_di" bpmnElement="lane_program" isHorizontal="true">
+        <dc:Bounds x="164" y="535" width="1938" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_agent_di" bpmnElement="lane_agent" isHorizontal="true">
+        <dc:Bounds x="164" y="325" width="1938" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_human_di" bpmnElement="lane_human" isHorizontal="true">
+        <dc:Bounds x="164" y="115" width="1938" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="public_profile_selected_di" bpmnElement="public_profile_selected">
+        <dc:Bounds x="214" y="587" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="195" y="623" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="save_public_profile_di" bpmnElement="save_public_profile">
+        <dc:Bounds x="300" y="565" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="plan_source_searches_di" bpmnElement="plan_source_searches">
+        <dc:Bounds x="480" y="355" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="collect_source_evidence_di" bpmnElement="collect_source_evidence">
+        <dc:Bounds x="660" y="565" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="extract_startup_signals_di" bpmnElement="extract_startup_signals">
+        <dc:Bounds x="840" y="355" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="resolve_company_identities_di" bpmnElement="resolve_company_identities">
+        <dc:Bounds x="1356" y="565" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="grade_candidates_di" bpmnElement="grade_candidates">
+        <dc:Bounds x="1536" y="355" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rank_and_select_candidates_di" bpmnElement="rank_and_select_candidates">
+        <dc:Bounds x="1716" y="565" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="prepare_sourcing_brief_di" bpmnElement="prepare_sourcing_brief">
+        <dc:Bounds x="1866" y="355" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="morning_brief_prepared_di" bpmnElement="morning_brief_prepared">
+        <dc:Bounds x="2016" y="377" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="run_settings_di" bpmnElement="run_settings">
+        <dc:Bounds x="325" y="670" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="saved_profile_di" bpmnElement="saved_profile">
+        <dc:Bounds x="325" y="250" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="309" y="300" width="83" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="collected_evidence_di" bpmnElement="collected_evidence">
+        <dc:Bounds x="685" y="670" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="discovered_leads_di" bpmnElement="discovered_leads">
+        <dc:Bounds x="865" y="460" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="candidates_di" bpmnElement="candidates">
+        <dc:Bounds x="1381" y="670" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="candidates_for_ranking_di" bpmnElement="candidates_for_ranking">
+        <dc:Bounds x="1741" y="670" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="grading_evidence_di" bpmnElement="grading_evidence">
+        <dc:Bounds x="1561" y="460" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="scores_di" bpmnElement="scores">
+        <dc:Bounds x="1631" y="460" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shortlist_di" bpmnElement="shortlist">
+        <dc:Bounds x="1811" y="670" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sourcing_brief_di" bpmnElement="sourcing_brief">
+        <dc:Bounds x="1892" y="460" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1877" y="510" width="81" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="to_save_profile_di" bpmnElement="to_save_profile">
+        <di:waypoint x="250" y="605" />
+        <di:waypoint x="300" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_plan_searches_di" bpmnElement="to_plan_searches">
+        <di:waypoint x="400" y="605" />
+        <di:waypoint x="440" y="605" />
+        <di:waypoint x="440" y="395" />
+        <di:waypoint x="480" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_collect_evidence_di" bpmnElement="to_collect_evidence">
+        <di:waypoint x="580" y="395" />
+        <di:waypoint x="620" y="395" />
+        <di:waypoint x="620" y="605" />
+        <di:waypoint x="660" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_extract_signals_di" bpmnElement="to_extract_signals">
+        <di:waypoint x="760" y="605" />
+        <di:waypoint x="800" y="605" />
+        <di:waypoint x="800" y="395" />
+        <di:waypoint x="840" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_resolve_identities_di" bpmnElement="to_resolve_identities">
+        <di:waypoint x="1220" y="605" />
+        <di:waypoint x="1356" y="605" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1226" y="587" width="33" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_grade_candidates_di" bpmnElement="to_grade_candidates">
+        <di:waypoint x="1456" y="605" />
+        <di:waypoint x="1496" y="605" />
+        <di:waypoint x="1496" y="395" />
+        <di:waypoint x="1536" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_rank_candidates_di" bpmnElement="to_rank_candidates">
+        <di:waypoint x="1636" y="395" />
+        <di:waypoint x="1676" y="395" />
+        <di:waypoint x="1676" y="605" />
+        <di:waypoint x="1716" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_prepare_brief_di" bpmnElement="to_prepare_brief">
+        <di:waypoint x="1816" y="605" />
+        <di:waypoint x="1841" y="605" />
+        <di:waypoint x="1841" y="395" />
+        <di:waypoint x="1866" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_morning_brief_prepared_di" bpmnElement="to_morning_brief_prepared">
+        <di:waypoint x="1966" y="395" />
+        <di:waypoint x="2016" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="morning_review_di" bpmnElement="morning_review" isHorizontal="true">
+        <dc:Bounds x="160" y="785" width="1936" height="560" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="morning_review_program_di" bpmnElement="morning_review_program" isHorizontal="true">
+        <dc:Bounds x="190" y="1135" width="1906" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="morning_review_agent_di" bpmnElement="morning_review_agent" isHorizontal="true">
+        <dc:Bounds x="190" y="995" width="1906" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="morning_review_human_di" bpmnElement="morning_review_human" isHorizontal="true">
+        <dc:Bounds x="190" y="785" width="1906" height="210" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="morning_release_time_di" bpmnElement="morning_release_time">
+        <dc:Bounds x="1624" y="1187" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="publish_morning_brief_di" bpmnElement="publish_morning_brief">
+        <dc:Bounds x="1710" y="1165" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="review_sourcing_brief_di" bpmnElement="review_sourcing_brief">
+        <dc:Bounds x="1860" y="815" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="partner_review_recorded_di" bpmnElement="partner_review_recorded">
+        <dc:Bounds x="2010" y="837" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="prepared_brief_for_release_di" bpmnElement="prepared_brief_for_release">
+        <dc:Bounds x="1735" y="1270" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="published_morning_brief_di" bpmnElement="published_morning_brief">
+        <dc:Bounds x="1805" y="1270" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="morning_review_decisions_di" bpmnElement="morning_review_decisions">
+        <dc:Bounds x="1955" y="920" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="to_publish_morning_brief_di" bpmnElement="to_publish_morning_brief">
+        <di:waypoint x="1660" y="1205" />
+        <di:waypoint x="1710" y="1205" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_review_brief_di" bpmnElement="to_review_brief">
+        <di:waypoint x="1810" y="1205" />
+        <di:waypoint x="1835" y="1205" />
+        <di:waypoint x="1835" y="855" />
+        <di:waypoint x="1860" y="855" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_partner_review_recorded_di" bpmnElement="to_partner_review_recorded">
+        <di:waypoint x="1960" y="855" />
+        <di:waypoint x="2010" y="855" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="load_reads_settings_di" bpmnElement="load_reads_settings">
+        <di:waypoint x="350" y="670" />
+        <di:waypoint x="350" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="save_writes_profile_di" bpmnElement="save_writes_profile">
+        <di:waypoint x="350" y="565" />
+        <di:waypoint x="350" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="plan_reads_scope_di" bpmnElement="plan_reads_scope">
+        <di:waypoint x="375" y="275" />
+        <di:waypoint x="480" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="collector_writes_evidence_di" bpmnElement="collector_writes_evidence">
+        <di:waypoint x="710" y="645" />
+        <di:waypoint x="710" y="670" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="extract_reads_evidence_di" bpmnElement="extract_reads_evidence">
+        <di:waypoint x="710" y="670" />
+        <di:waypoint x="890" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="extract_writes_leads_di" bpmnElement="extract_writes_leads">
+        <di:waypoint x="890" y="435" />
+        <di:waypoint x="890" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="resolve_reads_leads_di" bpmnElement="resolve_reads_leads">
+        <di:waypoint x="1095" y="695" />
+        <di:waypoint x="1356" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="resolve_writes_candidates_di" bpmnElement="resolve_writes_candidates">
+        <di:waypoint x="1406" y="645" />
+        <di:waypoint x="1406" y="670" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="grade_reads_candidates_di" bpmnElement="grade_reads_candidates">
+        <di:waypoint x="1406" y="670" />
+        <di:waypoint x="1586" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="grade_reads_evidence_di" bpmnElement="grade_reads_evidence">
+        <di:waypoint x="1586" y="460" />
+        <di:waypoint x="1586" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="grade_writes_scores_di" bpmnElement="grade_writes_scores">
+        <di:waypoint x="1586" y="435" />
+        <di:waypoint x="1656" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rank_reads_candidates_di" bpmnElement="rank_reads_candidates">
+        <di:waypoint x="1766" y="670" />
+        <di:waypoint x="1766" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rank_reads_scores_di" bpmnElement="rank_reads_scores">
+        <di:waypoint x="1656" y="510" />
+        <di:waypoint x="1766" y="565" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rank_reads_evidence_di" bpmnElement="rank_reads_evidence">
+        <di:waypoint x="1611" y="485" />
+        <di:waypoint x="1716" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="rank_writes_shortlist_di" bpmnElement="rank_writes_shortlist">
+        <di:waypoint x="1766" y="645" />
+        <di:waypoint x="1836" y="670" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="brief_reads_shortlist_di" bpmnElement="brief_reads_shortlist">
+        <di:waypoint x="1836" y="670" />
+        <di:waypoint x="1916" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="prepare_writes_brief_di" bpmnElement="prepare_writes_brief">
+        <di:waypoint x="1916" y="435" />
+        <di:waypoint x="1917" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="publish_reads_prepared_brief_di" bpmnElement="publish_reads_prepared_brief">
+        <di:waypoint x="1760" y="1270" />
+        <di:waypoint x="1760" y="1245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="publish_writes_morning_brief_di" bpmnElement="publish_writes_morning_brief">
+        <di:waypoint x="1760" y="1245" />
+        <di:waypoint x="1830" y="1270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="review_reads_brief_di" bpmnElement="review_reads_brief">
+        <di:waypoint x="1830" y="1270" />
+        <di:waypoint x="1910" y="895" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="review_writes_decisions_di" bpmnElement="review_writes_decisions">
+        <di:waypoint x="1910" y="895" />
+        <di:waypoint x="1980" y="920" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="plan_writes_searches_di" bpmnElement="plan_writes_searches">
+        <di:waypoint x="480" y="395" />
+        <di:waypoint x="375" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="collector_reads_searches_di" bpmnElement="collector_reads_searches">
+        <di:waypoint x="375" y="275" />
+        <di:waypoint x="710" y="565" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="validate_source_review_di" bpmnElement="validate_source_review">
+        <dc:Bounds x="1020" y="565" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="source_review_valid_di" bpmnElement="source_review_valid">
+        <dc:Bounds x="1170" y="580" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1090" y="557" width="90" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="source_review_held_di" bpmnElement="source_review_held">
+        <dc:Bounds x="1270" y="587" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="verified_leads_di" bpmnElement="verified_leads">
+        <dc:Bounds x="1045" y="670" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="to_validate_source_review_di" bpmnElement="to_validate_source_review">
+        <di:waypoint x="940" y="395" />
+        <di:waypoint x="980" y="395" />
+        <di:waypoint x="980" y="605" />
+        <di:waypoint x="1020" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_source_review_valid_di" bpmnElement="to_source_review_valid">
+        <di:waypoint x="1120" y="605" />
+        <di:waypoint x="1170" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="to_source_review_held_di" bpmnElement="to_source_review_held">
+        <di:waypoint x="1220" y="605" />
+        <di:waypoint x="1270" y="605" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1226" y="587" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="validation_writes_verified_leads_di" bpmnElement="validation_writes_verified_leads">
+        <di:waypoint x="1070" y="645" />
+        <di:waypoint x="1070" y="670" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="validation_reads_review_di" bpmnElement="validation_reads_review">
+        <di:waypoint x="915" y="485" />
+        <di:waypoint x="1020" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="validation_reads_raw_source_index_di" bpmnElement="validation_reads_raw_source_index">
+        <di:waypoint x="735" y="695" />
+        <di:waypoint x="1020" y="605" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
