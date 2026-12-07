@@ -198,6 +198,42 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(len(company["evidence"]), 2)
         self.assertEqual(company["evidence"][-1]["facts"]["domain"]["value"], "northstar-alias.example")
 
+        later = shortlist(
+            "alias-research", name="Northstar Directory Listing", domain="northstar-alias.example",
+            follow_up=False, capture_date="2026-12-09"
+        )
+        result = self.store.import_shortlist(self.encoded(later))
+        self.assertEqual(result, {"added": 0, "updated": 1, "already_imported": 0, "held": 0})
+        companies = self.store.list_companies()
+        self.assertEqual(len(companies), 1)
+        self.assertEqual(companies[0]["name"], "Northstar Labs")
+        self.assertEqual(companies[0]["domain"], "northstar.example")
+        self.assertEqual(len(self.store.get_company(company_id)["evidence"]), 3)
+
+    def test_link_rejects_an_alias_owned_by_another_company(self):
+        first = shortlist("northstar", name="Northstar Labs", domain="northstar.example", follow_up=False)
+        second = shortlist("forgepath", name="Forgepath", domain="forgepath.example", follow_up=False)
+        self.store.import_shortlist(self.encoded(first))
+        self.store.import_shortlist(self.encoded(second))
+        companies = {company["name"]: company["id"] for company in self.store.list_companies()}
+
+        first_held = shortlist("northstar-alias", name="Northstar Labs", domain="shared-alias.example", follow_up=False)
+        second_held = shortlist("forgepath-alias", name="Forgepath", domain="shared-alias.example", follow_up=False)
+        self.store.import_shortlist(self.encoded(first_held))
+        self.store.import_shortlist(self.encoded(second_held))
+        pending_by_run = {item["run_id"]: item for item in self.store.list_pending()}
+
+        self.store.resolve_pending(
+            pending_by_run["northstar-alias"]["id"], action="link", company_id=companies["Northstar Labs"]
+        )
+        with self.assertRaises(ConflictError) as raised:
+            self.store.resolve_pending(
+                pending_by_run["forgepath-alias"]["id"], action="link", company_id=companies["Forgepath"]
+            )
+        self.assertIn(str(companies["Northstar Labs"]), str(raised.exception))
+        self.assertEqual([item["run_id"] for item in self.store.list_pending()], ["forgepath-alias"])
+        self.assertEqual(len(self.store.get_company(companies["Forgepath"])["evidence"]), 1)
+
     def test_follow_up_lead_can_be_promoted(self):
         data = shortlist("follow-up-only", name=None, domain=None, follow_up=True)
         result = self.store.import_shortlist(self.encoded(data))

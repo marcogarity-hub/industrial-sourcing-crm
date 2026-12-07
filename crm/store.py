@@ -153,6 +153,12 @@ class Store:
             );
             CREATE INDEX IF NOT EXISTS companies_name_key_idx ON companies(name_key);
 
+            CREATE TABLE IF NOT EXISTS company_domains (
+                domain TEXT PRIMARY KEY,
+                company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS company_domains_company_idx ON company_domains(company_id);
+
             CREATE TABLE IF NOT EXISTS pending (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
@@ -204,6 +210,12 @@ class Store:
         )
 
     @staticmethod
+    def _domain_owner(connection, domain: str):
+        return connection.execute(
+            "SELECT company_id FROM company_domains WHERE domain = ?", (domain,)
+        ).fetchone()
+
+    @staticmethod
     def _insert_company(connection, *, name: str, domain: str | None) -> int:
         created_at = _utc_now()
         try:
@@ -211,16 +223,21 @@ class Store:
                 "INSERT INTO companies (name, name_key, domain, stage, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (name, _name_key(name), domain, "New", created_at, created_at),
             )
+            company_id = cursor.lastrowid
+            if domain:
+                connection.execute(
+                    "INSERT INTO company_domains (domain, company_id) VALUES (?, ?)",
+                    (domain, company_id),
+                )
         except sqlite3.IntegrityError as exc:
             if domain:
-                owner = connection.execute("SELECT id FROM companies WHERE domain = ?", (domain,)).fetchone()
+                owner = Store._domain_owner(connection, domain)
                 if owner:
                     raise ConflictError(
-                        f"verified domain {domain!r} already belongs to company {owner['id']}; "
-                        f"link the pending lead with action='link' and company_id={owner['id']}"
+                        f"verified domain {domain!r} already belongs to company {owner['company_id']}; "
+                        f"link the pending lead with action='link' and company_id={owner['company_id']}"
                     ) from exc
             raise ConflictError(f"could not create company: {exc}") from exc
-        company_id = cursor.lastrowid
         Store._insert_history(connection, company_id, None, "New", created_at)
         return company_id
 
@@ -330,11 +347,9 @@ class Store:
                     company = None
                     is_new_company = False
                     if candidate_domain:
-                        company = connection.execute(
-                            "SELECT id FROM companies WHERE domain = ?", (candidate_domain,)
-                        ).fetchone()
+                        company = self._domain_owner(connection, candidate_domain)
                     if company:
-                        company_id = company["id"]
+                        company_id = company["company_id"]
                         result["updated"] += 1
                     else:
                         same_name = connection.execute(
@@ -604,13 +619,16 @@ class Store:
                     if isinstance(domain_fact, dict) and domain_fact.get("source_ids") and domain_fact.get("value") is not None:
                         evidence_domain = normalize_domain(domain_fact["value"])
                     if evidence_domain:
-                        owner = connection.execute(
-                            "SELECT id FROM companies WHERE domain = ?", (evidence_domain,)
-                        ).fetchone()
-                        if owner and owner["id"] != company_id:
+                        owner = self._domain_owner(connection, evidence_domain)
+                        if owner and owner["company_id"] != company_id:
                             raise ConflictError(
-                                f"cannot link: verified domain {evidence_domain!r} already belongs to company {owner['id']}; "
-                                f"choose company {owner['id']} with action='link' or promote only after review"
+                                f"cannot link: verified domain {evidence_domain!r} already belongs to company {owner['company_id']}; "
+                                f"choose company {owner['company_id']} with action='link' or promote only after review"
+                            )
+                        if not owner:
+                            connection.execute(
+                                "INSERT INTO company_domains (domain, company_id) VALUES (?, ?)",
+                                (evidence_domain, company_id),
                             )
                         if target["domain"] is None:
                             connection.execute(
@@ -625,13 +643,11 @@ class Store:
                     if isinstance(domain_fact, dict) and domain_fact.get("source_ids") and domain_fact.get("value") is not None:
                         domain = normalize_domain(domain_fact["value"])
                     if domain:
-                        owner = connection.execute(
-                            "SELECT id FROM companies WHERE domain = ?", (domain,)
-                        ).fetchone()
+                        owner = self._domain_owner(connection, domain)
                         if owner:
                             raise ConflictError(
-                                f"cannot promote: verified domain {domain!r} already belongs to company {owner['id']}; "
-                                f"resolve this lead with action='link' and company_id={owner['id']}"
+                                f"cannot promote: verified domain {domain!r} already belongs to company {owner['company_id']}; "
+                                f"resolve this lead with action='link' and company_id={owner['company_id']}"
                             )
                     resolved_id = self._insert_company(connection, name=pending["name"], domain=domain)
 
