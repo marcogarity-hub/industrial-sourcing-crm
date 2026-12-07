@@ -249,6 +249,26 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_runs(), [])
         self.assertEqual(self.store.list_companies(), [])
 
+    def test_nonfinite_and_deep_extension_values_are_rejected_without_writes(self):
+        nonfinite = shortlist("nonfinite", follow_up=False)
+        nonfinite["extension"] = {"exponent": 1}
+        nonfinite_raw = self.encoded(nonfinite).replace(
+            b'"exponent": 1', b'"exponent": 1e999'
+        )
+        with self.assertRaisesRegex(StoreError, "non-finite"):
+            self.store.import_shortlist(nonfinite_raw)
+
+        nested = shortlist("too-deep", follow_up=False)
+        extension = None
+        for _ in range(80):
+            extension = [extension]
+        nested["extension"] = extension
+        with self.assertRaisesRegex(StoreError, "nesting"):
+            self.store.import_shortlist(self.encoded(nested))
+
+        self.assertEqual(self.store.list_runs(), [])
+        self.assertEqual(self.store.list_companies(), [])
+
     def test_records_persist_across_store_instances_and_missing_ids_are_reported(self):
         self.store.import_shortlist(self.encoded(shortlist("persistent", follow_up=False)))
         company_id = self.store.list_companies()[0]["id"]
@@ -308,6 +328,17 @@ class StoreTests(unittest.TestCase):
                 relationship_notes="",
                 intro_path="",
             )
+        with self.assertRaisesRegex(StoreError, "UTF-8"):
+            self.store.update_company(
+                company_id,
+                stage="New",
+                owner="\ud800",
+                next_action="",
+                relationship_notes="",
+                intro_path="",
+            )
+        with self.assertRaisesRegex(StoreError, "UTF-8"):
+            self.store.list_companies(owner="\ud800")
 
 
 if __name__ == "__main__":

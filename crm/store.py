@@ -51,6 +51,16 @@ def _positive_id(value, where: str) -> int:
     return value
 
 
+def _require_text(value, where: str, *, allow_empty: bool = True) -> str:
+    if not isinstance(value, str) or (not allow_empty and not value.strip()):
+        raise StoreError(f"{where} must be text")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise StoreError(f"{where} must be valid UTF-8 text") from exc
+    return value
+
+
 class Store:
     """A persistent SQLite store; each operation opens and closes its own connection."""
 
@@ -276,7 +286,10 @@ class Store:
             data = validate_shortlist(raw)
         except ImportValidationError as exc:
             raise StoreError(str(exc)) from exc
-        canonical = _json_dump(data).encode("utf-8")
+        try:
+            canonical = _json_dump(data).encode("utf-8")
+        except (TypeError, ValueError, UnicodeEncodeError, RecursionError, OverflowError) as exc:
+            raise StoreError("shortlist contains values that cannot be encoded safely") from exc
         digest = hashlib.sha256(canonical).hexdigest()
         row_count = len(data["companies"]) + len(data["follow_up"])
         result = {"added": 0, "updated": 0, "already_imported": 0, "held": 0}
@@ -423,8 +436,8 @@ class Store:
         ]
 
     def _list_companies_with_connection(self, connection, stage: str = "", owner: str = "") -> list[dict]:
-        if not isinstance(stage, str) or not isinstance(owner, str):
-            raise StoreError("stage and owner filters must be text")
+        _require_text(stage, "stage filter")
+        _require_text(owner, "owner filter")
         if stage and stage not in STAGES:
             raise StoreError(f"unknown pipeline stage {stage!r}")
         query = """SELECT c.*,
@@ -521,10 +534,10 @@ class Store:
         for field, value in text_values.items():
             if value is None:
                 normalized[field] = ""
-            elif isinstance(value, str) and len(value) <= 10_000:
-                normalized[field] = value
             else:
-                raise StoreError(f"{field} must be text or None")
+                normalized[field] = _require_text(value, field)
+                if len(normalized[field]) > 10_000:
+                    raise StoreError(f"{field} is too long")
         try:
             with self._write_transaction() as connection:
                 company = connection.execute("SELECT * FROM companies WHERE id = ?", (company_id,)).fetchone()

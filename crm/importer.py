@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as _datetime
 import json
+import math
 import re
 from urllib.parse import urlsplit
 
@@ -14,6 +15,7 @@ class ImportValidationError(ValueError):
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
 _HOST_LABEL_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+_MAX_JSON_DEPTH = 64
 _RUN_FIELDS = (
     "run_id",
     "capture_date",
@@ -40,6 +42,13 @@ def _object_pairs_no_duplicates(pairs):
             raise ImportValidationError(f"duplicate JSON object key: {key!r}")
         result[key] = value
     return result
+
+
+def _parse_finite_float(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        _fail("shortlist", "contains a non-finite JSON number")
+    return number
 
 
 def _is_int(value) -> bool:
@@ -243,17 +252,22 @@ def _validate_follow_up(leads, sources: dict[str, str]) -> None:
         _validate_refs(lead.get("source_ids", []), sources, f"{where}.source_ids")
 
 
-def _reject_lone_surrogates(value, where: str = "shortlist") -> None:
-    if isinstance(value, str):
-        if any(0xD800 <= ord(char) <= 0xDFFF for char in value):
-            _fail(where, "contains an invalid Unicode surrogate")
-    elif isinstance(value, list):
-        for index, item in enumerate(value):
-            _reject_lone_surrogates(item, f"{where}[{index}]")
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            _reject_lone_surrogates(key, f"{where} key")
-            _reject_lone_surrogates(item, f"{where}.{key}")
+def _preflight_json_values(value) -> None:
+    """Bound arbitrary extension fields and reject strings unsafe to encode."""
+    pending = [(value, "shortlist", 0)]
+    while pending:
+        item, where, depth = pending.pop()
+        if depth > _MAX_JSON_DEPTH:
+            _fail(where, f"JSON nesting must not exceed {_MAX_JSON_DEPTH} levels")
+        if isinstance(item, str):
+            if any(0xD800 <= ord(char) <= 0xDFFF for char in item):
+                _fail(where, "contains an invalid Unicode surrogate")
+        elif isinstance(item, list):
+            pending.extend((child, f"{where}[{index}]", depth + 1) for index, child in enumerate(item))
+        elif isinstance(item, dict):
+            for key, child in item.items():
+                pending.append((key, f"{where} key", depth + 1))
+                pending.append((child, f"{where}.{key}", depth + 1))
 
 
 def validate_shortlist(raw: bytes) -> dict:
@@ -269,6 +283,7 @@ def validate_shortlist(raw: bytes) -> dict:
             text,
             object_pairs_hook=_object_pairs_no_duplicates,
             parse_constant=lambda value: _fail("shortlist", f"contains invalid JSON number {value}"),
+            parse_float=_parse_finite_float,
         )
     except ImportValidationError:
         raise
@@ -276,7 +291,7 @@ def validate_shortlist(raw: bytes) -> dict:
         raise ImportValidationError(f"shortlist: invalid JSON ({exc})") from exc
     if not isinstance(data, dict):
         _fail("shortlist", "top-level value must be an object")
-    _reject_lone_surrogates(data)
+    _preflight_json_values(data)
     for key in _RUN_FIELDS:
         if key not in data:
             _fail("shortlist", f"missing required field {key!r}")
