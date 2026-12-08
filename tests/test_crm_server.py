@@ -1,15 +1,17 @@
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 import urllib.parse
 from email.message import Message
 from http.cookiejar import CookieJar
 from pathlib import Path
+from unittest.mock import patch
 from urllib.request import Request
 
-from crm.server import CRMApplication, load_demo_store
-from crm.store import Store
+from crm.server import CRMApplication, _OPERATIONAL_ERROR_MESSAGE, load_demo_store
+from crm.store import Store, StoreOperationalError
 
 
 def shortlist(run_id, name, *, domain=None):
@@ -121,14 +123,17 @@ class CRMServerTests(unittest.TestCase):
         self.demo.close()
         self.temp.cleanup()
 
-    def request(self, path, *, method="GET", body=b"", content_type="", host=None, input_stream=None):
+    def request(self, path, *, method="GET", body=b"", content_type="", host=None, input_stream=None, cookie_override=None):
         parts = urllib.parse.urlsplit(path)
         url = f"http://127.0.0.1:{self.port}{parts.path or '/'}"
         if parts.query:
             url += "?" + parts.query
         cookie_request = Request(url)
-        self.jar.add_cookie_header(cookie_request)
-        headers = cookie_request.get_header("Cookie") or ""
+        if cookie_override is None:
+            self.jar.add_cookie_header(cookie_request)
+            headers = cookie_request.get_header("Cookie") or ""
+        else:
+            headers = cookie_override
         environ = {
             "REQUEST_METHOD": method,
             "PATH_INFO": parts.path or "/",
@@ -277,15 +282,53 @@ class CRMServerTests(unittest.TestCase):
 
     def test_logout_invalidates_session_and_later_private_reads_redirect(self):
         self.login()
+        old_cookie_request = Request(f"http://127.0.0.1:{self.port}/companies/1")
+        self.jar.add_cookie_header(old_cookie_request)
+        old_auth_cookie = old_cookie_request.get_header("Cookie")
+        self.assertTrue(old_auth_cookie)
         csrf = self.csrf()
         logout = self.form("/logout", {"csrf": csrf})
         self.assertEqual(logout["status"], 303)
         clear_cookie = next(value for name, value in logout["headers"] if name == "Set-Cookie")
         self.assertIn("Max-Age=0", clear_cookie)
         self.assertEqual(self.request("/companies/1")["status"], 302)
+        replay = self.request("/companies/1", cookie_override=old_auth_cookie)
+        self.assertEqual(replay["status"], 302)
         demo = self.request("/demo")
         self.assertEqual(demo["status"], 200)
         self.assertNotIn("Private Workshop", demo["text"])
+
+    def test_operational_store_failures_return_a_sanitized_500(self):
+        self.login()
+        cases = (
+            sqlite3.OperationalError("secret sqlite path /private/workspace.db"),
+            StoreOperationalError("secret sqlite path /private/workspace.db"),
+        )
+        for failure in cases:
+            with self.subTest(error_type=type(failure).__name__), patch.object(
+                self.workspace, "list_runs", side_effect=failure
+            ):
+                response = self.request("/sourcing")
+                self.assertEqual(response["status"], 500)
+                self.assertEqual(response["json"]["context"]["error"], _OPERATIONAL_ERROR_MESSAGE)
+                self.assertNotIn("secret sqlite", response["text"])
+                self.assertNotIn("workspace.db", response["text"])
+
+    def test_operational_error_render_failure_uses_a_safe_fallback(self):
+        self.login()
+        original_renderer = self.app._renderer
+
+        def renderer(page, **context):
+            if page == "error":
+                raise sqlite3.OperationalError("secret failure while rendering error")
+            return original_renderer(page, **context)
+
+        self.app._renderer = renderer
+        with patch.object(self.workspace, "list_runs", side_effect=sqlite3.OperationalError("secret storage detail")):
+            response = self.request("/sourcing")
+        self.assertEqual(response["status"], 500)
+        self.assertIn(_OPERATIONAL_ERROR_MESSAGE, response["text"])
+        self.assertNotIn("secret", response["text"])
 
     def test_multipart_parser_preserves_uploaded_bytes(self):
         payload = b'{"name":"caf\xc3\xa9"}\r\n'

@@ -21,6 +21,10 @@ class StoreError(ValueError):
     """Invalid input or an invalid requested state change."""
 
 
+class StoreOperationalError(RuntimeError):
+    """Database or filesystem failure while reading or writing stored records."""
+
+
 class ConflictError(StoreError):
     """A run ID or unique identity conflicts with stored data."""
 
@@ -79,13 +83,17 @@ class Store:
                 try:
                     Path(raw_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
                 except OSError as exc:
-                    raise StoreError(f"could not prepare database directory: {exc}") from exc
-        if self._uri and "mode=memory" in self.path:
-            self._memory_keeper = self._open_connection()
-            self._initialize(self._memory_keeper)
-        else:
-            with self._connection() as connection:
-                self._initialize(connection)
+                    raise StoreOperationalError("CRM storage is unavailable.") from exc
+        try:
+            if self._uri and "mode=memory" in self.path:
+                self._memory_keeper = self._open_connection()
+                self._initialize(self._memory_keeper)
+            else:
+                with self._connection() as connection:
+                    self._initialize(connection)
+        except sqlite3.Error as exc:
+            self.close()
+            raise StoreOperationalError("CRM storage is unavailable.") from exc
 
     def close(self):
         """Release the shared-memory anchor, when this store uses an in-memory database."""
@@ -100,7 +108,7 @@ class Store:
             connection.execute("PRAGMA foreign_keys = ON")
             return connection
         except sqlite3.Error as exc:
-            raise StoreError(f"could not open CRM database: {exc}") from exc
+            raise StoreOperationalError("CRM storage is unavailable.") from exc
 
     @contextmanager
     def _connection(self):
@@ -407,7 +415,7 @@ class Store:
         except sqlite3.IntegrityError as exc:
             raise ConflictError(f"shortlist could not be imported because a unique value conflicts: {exc}") from exc
         except sqlite3.Error as exc:
-            raise StoreError(f"could not import shortlist: {exc}") from exc
+            raise StoreOperationalError("CRM storage is unavailable.") from exc
         return result
 
     def list_runs(self) -> list[dict]:
@@ -585,7 +593,7 @@ class Store:
                     if company["stage"] != stage:
                         self._insert_history(connection, company_id, company["stage"], stage, changed_at)
         except sqlite3.Error as exc:
-            raise StoreError(f"could not update company: {exc}") from exc
+            raise StoreOperationalError("CRM storage is unavailable.") from exc
 
     def resolve_pending(self, pending_id, *, action, company_id=None) -> int:
         pending_id = _positive_id(pending_id, "pending_id")
@@ -665,4 +673,4 @@ class Store:
         except sqlite3.IntegrityError as exc:
             raise ConflictError(f"could not resolve pending lead because a unique value conflicts: {exc}") from exc
         except sqlite3.Error as exc:
-            raise StoreError(f"could not resolve pending lead: {exc}") from exc
+            raise StoreOperationalError("CRM storage is unavailable.") from exc

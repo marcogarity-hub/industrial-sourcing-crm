@@ -9,6 +9,7 @@ import ipaddress
 import os
 import re
 import secrets
+import sqlite3
 import socket
 import tempfile
 import threading
@@ -20,13 +21,14 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import parse_qs, urlsplit
 
-from .store import ConflictError, NotFoundError, STAGES, Store, StoreError
+from .store import ConflictError, NotFoundError, STAGES, Store, StoreError, StoreOperationalError
 
 
 SESSION_COOKIE = "crm_session"
 DEFAULT_SESSION_TTL = 8 * 60 * 60
 DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024
 DEFAULT_DB_PATH = "~/.local/state/industrial-sourcing-crm/workspace.sqlite3"
+_OPERATIONAL_ERROR_MESSAGE = "CRM storage is temporarily unavailable. Check the database file and permissions, then try again."
 _COMPANY_PATH = re.compile(r"^/companies/([1-9][0-9]{0,18})$")
 _COMPANY_EDIT_PATH = re.compile(r"^/companies/([1-9][0-9]{0,18})/edit$")
 _PENDING_RESOLVE_PATH = re.compile(r"^/sourcing/pending/([1-9][0-9]{0,18})/resolve$")
@@ -226,6 +228,10 @@ class CRMApplication:
             return self._request_error(start_response, session, path, 409, str(exc))
         except NotFoundError as exc:
             return self._error(start_response, 404, str(exc))
+        except StoreOperationalError:
+            return self._error(start_response, 500, _OPERATIONAL_ERROR_MESSAGE)
+        except (sqlite3.Error, OSError):
+            return self._error(start_response, 500, _OPERATIONAL_ERROR_MESSAGE)
         except StoreError as exc:
             return self._request_error(start_response, session, path, 400, str(exc))
 
@@ -562,6 +568,8 @@ class CRMApplication:
             if session and session.authenticated:
                 try:
                     return self._get_sourcing(start_response, session, error=message, status=status)
+                except (StoreOperationalError, sqlite3.Error, OSError):
+                    return self._error(start_response, 500, _OPERATIONAL_ERROR_MESSAGE)
                 except StoreError:
                     pass
         return self._error(start_response, status, message)
@@ -596,11 +604,17 @@ class CRMApplication:
 
     def _error(self, start_response, status, message):
         try:
-            return self._page(start_response, "error", {"status": status, "error": message}, status=status)
+            body = self._render("error", {"status": status, "error": message})
+        except (StoreOperationalError, sqlite3.Error, OSError):
+            status = 500
+            message = _OPERATIONAL_ERROR_MESSAGE
+            body = f"<h1>{status}</h1><p>{html.escape(message, quote=True)}</p>".encode("utf-8")
         except Exception:
+            status = 500
+            message = "The error page could not be rendered. Reload the page and try again."
             escaped = html.escape(message, quote=True)
             body = f"<h1>{status}</h1><p>{escaped}</p>".encode("utf-8")
-            return self._respond(start_response, status, body, [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store")])
+        return self._respond(start_response, status, body, [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store")])
 
     def _redirect(self, start_response, location, status=302, *, set_cookie=None):
         headers = [("Location", location), ("Cache-Control", "no-store")]
