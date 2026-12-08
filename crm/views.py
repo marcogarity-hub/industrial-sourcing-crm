@@ -38,6 +38,12 @@ def _link(url, label=None) -> str:
     return f'<a href="{_e(safe)}" target="_blank" rel="noopener noreferrer">{_e(label if label is not None else safe)}</a>'
 
 
+def _domain_markup(domain) -> str:
+    if not domain:
+        return '<span class="muted">Domain unverified</span>'
+    return _link("https://" + str(domain), domain)
+
+
 def _value(value) -> str:
     if value is None or value == "":
         return '<span class="muted">Not recorded</span>'
@@ -218,7 +224,7 @@ def _company_row(company) -> str:
     score = f'{_e(total)} points <small>{_e(assessed)} criteria assessed</small>' if total is not None else '<span class="muted">Not scored</span>'
     return (
         f'<article class="company-row"><div class="company-primary"><h3><a href="/companies/{_e(company.get("id"))}">{_e(company.get("name"))}</a></h3>'
-        f'<p>{_link("https://" + str(company.get("domain")), company.get("domain")) if company.get("domain") else "<span class=\"muted\">Domain unverified</span>"}</p></div>'
+        f'<p>{_domain_markup(company.get("domain"))}</p></div>'
         f'<span class="stage-chip">{_e(company.get("stage"))}</span>'
         f'<div class="company-metric"><span class="metric-label">Owner</span><span>{_value(company.get("owner"))}</span></div>'
         f'<div class="company-metric"><span class="metric-label">Latest research</span><span>{_value(company.get("latest_date"))}</span></div>'
@@ -387,7 +393,7 @@ def _demo(context) -> str:
             f'<article class="demo-company-card"><div class="demo-card-top"><span class="pill pill-demo">Synthetic</span>'
             f'<span class="stage-chip">{_e(item.get("stage"))}</span></div>'
             f'<h2><a href="/demo/companies/{_e(item.get("id"))}">{_e(item.get("name"))}</a></h2>'
-            f'<p class="demo-domain">{_link("https://" + str(item.get("domain")), item.get("domain")) if item.get("domain") else "<span class=\"muted\">Domain unverified</span>"}</p>'
+            f'<p class="demo-domain">{_domain_markup(item.get("domain"))}</p>'
             f'<dl class="demo-card-metrics"><div><dt>Latest research</dt><dd>{_value(item.get("latest_date"))}</dd></div><div><dt>Score</dt><dd>{score}</dd></div></dl>'
             f'<p class="demo-next"><span class="metric-label">Next action</span>{_value(item.get("next_action"))}</p></article>'
         )
