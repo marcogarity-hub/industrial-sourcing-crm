@@ -37,6 +37,18 @@ Continue only after the command succeeds. Deduplicate the leads in `verified.jso
 
 The collector and validator are runnable now. An automated scheduler, tool isolation, deduplication, and ranking still need to be wired together for a scheduled run.
 
+## Round 1: Sourcing pipeline
+
+The local CRM turns a completed shortlist into a reviewable pipeline. It records dated evidence, preserves reviewer fields when research is reimported, and puts uncertain or follow-up leads in a decision queue. Requires Python 3.11 or newer.
+
+From this project directory, start the app with a local passphrase:
+
+```sh
+CRM_PASSWORD='choose-a-local-passphrase' python3 -m crm
+```
+
+Open `http://127.0.0.1:8765`; choose **Sign in** to enter the private workspace. The workspace database defaults to `~/.local/state/industrial-sourcing-crm/workspace.sqlite3`. Import a saved shortlist from Sourcing, then review its evidence and edit pipeline fields from Pipeline. The app binds to localhost; `/demo` is read-only and uses synthetic `.example` companies in an isolated temporary database, while private records require the `CRM_PASSWORD` passphrase.
+
 ## Where its data lives
 
 The collector adds raw `sources` and `coverage` to the run's `input.json`. The verifier returns `verification.json` and the validator emits `verified.json` with the approved evidence. Keep the raw file and the verifier's response outside the downstream agent sessions. Keep API credentials in the collector's environment. For PS5, save each real input and its generated `output.md` together under `ps5/examples/<run-id>/`. The design specifies `candidates.json`, `scores.json`, and `shortlist.json` between the validated evidence and the brief.

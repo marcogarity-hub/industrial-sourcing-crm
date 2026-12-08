@@ -1,0 +1,150 @@
+{
+  "run_id": "public-demo-2026-12-07",
+  "capture_date": "2026-12-07",
+  "target_region": "Great Lakes, United States",
+  "rubric_version": "industrial-v1-demo",
+  "themes": [
+    "factory automation",
+    "industrial robotics",
+    "manufacturing software"
+  ],
+  "coverage": [
+    {"source": "manual-web", "status": "complete", "count": 18},
+    {"source": "exa", "status": "complete", "count": 14},
+    {"source": "reddit", "status": "sampled", "count": 6}
+  ],
+  "validated_provider_coverage": [
+    {"source": "manual-web", "status": "validated", "checks": 6},
+    {"source": "exa", "status": "validated", "checks": 4},
+    {"source": "reddit", "status": "validated", "checks": 2}
+  ],
+  "counts": {"discovered": 38, "distinct": 10, "scored": 6, "eligible": 6, "shortlisted": 6},
+  "sources": {
+    "fieldnote": "https://fieldnote.example/robotics-deployment",
+    "northline": "https://northline.example/products/factory-vision",
+    "ironwood": "https://ironwood.example/company",
+    "relay": "https://relay.example/automation-platform",
+    "kiln": "https://kiln.example/industrial-robots",
+    "atlas": "https://atlas.example/manufacturing-systems",
+    "signal": "https://signal.example/market-notes",
+    "community": "https://community.example/industrial-automation",
+    "directory": "https://directory.example/robotics"
+  },
+  "companies": [
+    {
+      "candidate_id": "demo-fieldnote",
+      "name": "Fieldnote Robotics",
+      "rank": 1,
+      "eligible": true,
+      "facts": {
+        "domain": {"value": "fieldnote.example", "source_ids": ["fieldnote"]},
+        "product": {"value": "Vision guided robot cells for short-run production", "source_ids": ["fieldnote"]},
+        "deployment": {"value": "Pilot package described for regional manufacturers", "source_ids": ["northline"]},
+        "customer_evidence": {"value": "Named customer evidence not independently confirmed", "source_ids": ["northline"]}
+      },
+      "criteria": {
+        "sector_fit": {"points": 2, "reason": "Directly supports factory automation", "source_ids": ["fieldnote"]},
+        "deployment_readiness": {"points": 2, "reason": "Pilot package and integration approach are described", "source_ids": ["northline"]},
+        "team_evidence": {"points": "unknown", "verification_question": "Who leads product deployment?"}
+      },
+      "total": 4,
+      "assessed": 2
+    },
+    {
+      "candidate_id": "demo-northline",
+      "name": "Northline Machine Vision",
+      "rank": 2,
+      "eligible": true,
+      "facts": {
+        "domain": {"value": "northline.example", "source_ids": ["northline"]},
+        "product": {"value": "Inspection cameras and defect detection software", "source_ids": ["northline"]},
+        "market": {"value": "Targets mid-market metal fabrication shops", "source_ids": ["signal"]}
+      },
+      "criteria": {
+        "sector_fit": {"points": 2, "reason": "Manufacturing quality control is the primary use case", "source_ids": ["northline"]},
+        "deployment_readiness": {"points": 1, "reason": "Product workflow is clear; installation model needs confirmation", "source_ids": ["northline"]},
+        "team_evidence": {"points": 1, "reason": "Leadership roles are described but operating history is limited", "source_ids": ["signal"]}
+      },
+      "total": 4,
+      "assessed": 3
+    },
+    {
+      "candidate_id": "demo-ironwood",
+      "name": "Ironwood Motion",
+      "rank": 3,
+      "eligible": true,
+      "facts": {
+        "domain": {"value": "ironwood.example", "source_ids": ["ironwood"]},
+        "product": {"value": "Retrofit controls for older industrial equipment", "source_ids": ["ironwood"]},
+        "traction": {"value": "Two anonymized pilot references", "source_ids": ["ironwood"]}
+      },
+      "criteria": {
+        "sector_fit": {"points": 2, "reason": "Retrofit controls address factory modernization", "source_ids": ["ironwood"]},
+        "deployment_readiness": {"points": 1, "reason": "Pilot references exist without detailed outcomes", "source_ids": ["ironwood"]},
+        "team_evidence": {"points": 2, "reason": "Founders list industrial controls experience", "source_ids": ["ironwood"]}
+      },
+      "total": 5,
+      "assessed": 3
+    },
+    {
+      "candidate_id": "demo-relay",
+      "name": "Relay Yard Systems",
+      "rank": 4,
+      "eligible": true,
+      "facts": {
+        "domain": {"value": "relay.example", "source_ids": ["relay"]},
+        "product": {"value": "Scheduling and orchestration for autonomous material movement", "source_ids": ["relay"]},
+        "integration": {"value": "Works with common warehouse control interfaces", "source_ids": ["relay"]}
+      },
+      "criteria": {
+        "sector_fit": {"points": 2, "reason": "Coordinates industrial material handling", "source_ids": ["relay"]},
+        "deployment_readiness": {"points": 1, "reason": "Integration claim needs a customer reference", "source_ids": ["relay"]},
+        "team_evidence": {"points": 1, "reason": "Team details are limited in public material", "source_ids": ["relay"]}
+      },
+      "total": 4,
+      "assessed": 3
+    },
+    {
+      "candidate_id": "demo-kiln",
+      "name": "Kiln Automation",
+      "rank": 5,
+      "eligible": true,
+      "facts": {
+        "domain": {"value": "kiln.example", "source_ids": ["kiln"]},
+        "product": {"value": "Collaborative robotic tending for heat-treatment lines", "source_ids": ["kiln"]},
+        "market": {"value": "Initial focus on high-mix regional plants", "source_ids": ["signal"]}
+      },
+      "criteria": {
+        "sector_fit": {"points": 2, "reason": "Automates repetitive manufacturing line tasks", "source_ids": ["kiln"]},
+        "deployment_readiness": {"points": 1, "reason": "Safety and cycle-time evidence should be checked", "source_ids": ["kiln"]},
+        "team_evidence": {"points": 1, "reason": "Founder background is stated but not independently checked", "source_ids": ["signal"]}
+      },
+      "total": 4,
+      "assessed": 3
+    },
+    {
+      "candidate_id": "demo-atlas",
+      "name": "Atlas Line Intelligence",
+      "rank": 6,
+      "eligible": true,
+      "facts": {
+        "domain": {"value": "atlas.example", "source_ids": ["atlas"]},
+        "product": {"value": "Production monitoring and constraint analysis", "source_ids": ["atlas"]},
+        "deployment": {"value": "Uses existing machine data where available", "source_ids": ["atlas"]}
+      },
+      "criteria": {
+        "sector_fit": {"points": 2, "reason": "Designed around manufacturing operations", "source_ids": ["atlas"]},
+        "deployment_readiness": {"points": 2, "reason": "Low-integration deployment path is documented", "source_ids": ["atlas"]},
+        "team_evidence": {"points": 1, "reason": "Team has relevant operations experience", "source_ids": ["atlas"]}
+      },
+      "total": 5,
+      "assessed": 3
+    }
+  ],
+  "follow_up": [
+    {"name": "Pioneer Torque", "reason": "Product fit is plausible; verify that the supplier develops its own controls", "source_ids": ["directory"]},
+    {"name": "Foundry Signals", "reason": "Interesting community mention; corroborate with a company or customer source", "source_ids": ["community"]},
+    {"name": "Lakefront Robotics", "reason": "Possible regional integrator; confirm product ownership and current activity", "source_ids": ["directory"]},
+    {"name": "Cedarline Process", "reason": "Manufacturing workflow claim needs an independent source", "source_ids": ["community"]}
+  ]
+}
