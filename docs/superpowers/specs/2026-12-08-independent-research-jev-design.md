@@ -15,7 +15,9 @@ Extend the sourcing CRM into a cloud-hosted review workflow. A research agent do
 
 ## Cloud deployment and storage
 
-Deploy the Python CRM as request handlers on Vercel. Persist workspace data in Supabase PostgreSQL. Keep the local SQLite store for development and tests behind a storage interface with equivalent behavior. Store Supabase credentials, the CRM authentication secret, the TypeSafe API key, and research and grading provider credentials in Vercel environment secrets. A local `.env` file is ignored by Git and loaded only for local development.
+Replace the Python server-rendered application with a TypeScript application. Use React for the interactive CRM interface and TypeScript server-side request handlers for authentication, storage access, agent orchestration, and report generation. Deploy the application on Vercel and persist workspace data in Supabase PostgreSQL. Keep local development on the same Supabase schema using a separate development project or schema, with provider calls mocked by default in automated tests. Store Supabase credentials, the CRM session secret, the TypeSafe API key, and research and grading provider credentials in Vercel environment secrets. Load local development values from an ignored `.env` file.
+
+Use the existing Python CRM as the behavioral reference during the migration. Preserve shortlist validation, identity matching, idempotent imports, stage history, authenticated workspace behavior, and read-only demo separation. Do not run the Python and TypeScript applications against the same live database until migration and concurrency compatibility have been verified.
 
 Require authentication for all workspace and agent-run routes. Keep public demo data separate and read-only. Never include private workspace results in public demo responses. Do not place credentials, private company notes, or real run inputs in the repository or deployment bundle.
 
@@ -45,8 +47,8 @@ All model-produced claims and rationale are treated as untrusted text, rendered 
 5. The CRM detail and generated brief show research, criteria grading, and Jev's follow-up together with source links and uncertainty.
 6. An operator can accept, edit, or dismiss the suggested next step, and the choice persists without changing the independent research or grade records.
 7. Agent or Jev failures can be retried without duplicating evidence or overwriting prior attempts. Jev does not run before successful research and grading outputs exist.
-8. Local tests cover SQLite behavior and mocked provider calls. A deployed smoke check verifies authenticated Vercel routes, Supabase persistence across cold starts, and isolation of the read-only demo.
+8. TypeScript tests cover shortlist validation, identity matching, persistence, and mocked provider calls. A local migration check compares the existing SQLite replay records with Supabase records. A deployed smoke check verifies authenticated Vercel routes, Supabase persistence across cold starts, and isolation of the read-only demo.
 
 ## Round boundary
 
-This round delivers configured research and grading agent calls, Jev-based selection of a next research question, persistent review of all three outputs, and Vercel/Supabase deployment support. It does not automate external outreach, treat Jev as an evidence source, let Jev assign company grades, or publish private company data to the demo.
+This round delivers the TypeScript/React CRM, configured research and grading agent calls, Jev-based selection of a next research question, persistent review of all three outputs, and Vercel/Supabase deployment support. It does not automate external outreach, treat Jev as an evidence source, let Jev assign company grades, or publish private company data to the demo.
