@@ -13,3 +13,15 @@ test("renders company evidence as text, and leaves private controls out of demo"
   expect(result).not.toContain("Save company");
   expect(result).toContain("https://fieldnote.example");
 });
+
+test("presents company details as an evidence dossier with a compact evidence summary", () => {
+  const company = structuredClone(demoCompanies[0]);
+  const result = renderToStaticMarkup(<CompanyPage company={company} demo send={async () => { throw new Error(); }} reload={async () => {}} />);
+  expect(result).toContain("dossier-summary");
+  expect(result).toContain("Imported fit score");
+  expect(result).toContain("Sources");
+  expect(result).toContain("Latest evidence");
+  expect(result.indexOf("Imported evidence")).toBeLessThan(result.indexOf("Research report"));
+  expect(result.indexOf("Research report")).toBeLessThan(result.indexOf("Independent grades"));
+  expect(result.indexOf("Independent grades")).toBeLessThan(result.indexOf("Jev follow-up"));
+});

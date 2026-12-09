@@ -44,6 +44,24 @@ small { display: block; color: #496257; }
 .stage { color: #164c35; background: #e5f1e5; border-radius: .35rem; padding: .22rem .42rem; font-size: .85rem; white-space: nowrap; }
 .empty { padding: 1rem; }
 .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 1.2rem; }
+.dossier-summary { margin: 0 0 1rem; padding: 1.15rem 1.3rem; }
+.dossier-summary h2 { margin-bottom: .8rem; color: #294b3b; font-size: 1rem; }
+.dossier-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 0; }
+.dossier-metrics > div { padding: .2rem .8rem; border-left: 2px solid #dce9d8; }
+.dossier-metrics > div:first-child { padding-left: 0; border-left: 0; }
+.dossier-metrics dt { color: #52685d; font-size: .75rem; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
+.dossier-metrics dd { margin: .2rem 0 0; font-size: 1.05rem; font-weight: 700; }
+.dossier-metrics dd small { margin-top: .1rem; font-size: .75rem; font-weight: 450; }
+.dossier-layout { align-items: start; }
+.dossier-main { min-width: 0; }
+.dossier-evidence h2 { display: flex; align-items: baseline; gap: .5rem; }
+.dossier-evidence details { padding: .3rem 0 .65rem; }
+.dossier-evidence details + details { margin-top: .5rem; }
+.dossier-evidence details > summary { color: #355746; }
+.dossier-evidence dl { margin-top: .8rem; }
+.dossier-evidence dt { color: #52685d; font-size: .82rem; }
+.dossier-evidence dd { line-height: 1.55; }
+.dossier-evidence li { margin: .55rem 0; }
 details + details, .lead + .lead { border-top: 1px solid #e5ece5; margin-top: .8rem; padding-top: .8rem; }
 summary { cursor: pointer; font-weight: 650; }
 dl { display: grid; gap: .55rem; }
@@ -51,7 +69,7 @@ dt { font-weight: 650; text-transform: capitalize; }
 dd { margin: 0; }
 .citation { margin-left: .55rem; font-size: .8rem; }
 .error { color: #8b1e25; overflow-wrap: anywhere; }
-@media (max-width: 720px) { .columns { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .columns { grid-template-columns: 1fr; } .dossier-metrics { grid-template-columns: 1fr; gap: .65rem; } .dossier-metrics > div { padding: 0; border-left: 0; } }
 .section-heading { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
 .section-heading h2 { margin: 0; }
 .decision-section { margin: .8rem 0; padding: .65rem 0; border-top: 1px solid #e5ece5; }
