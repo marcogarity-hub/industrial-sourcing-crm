@@ -31,6 +31,7 @@ All model-produced claims and rationale are treated as untrusted text, rendered 
 
 ## Review experience
 
+- The company detail uses an evidence-dossier hierarchy: identity and compact score/source/date summary first; source-linked research claims and dated evidence next; criterion-by-criterion grading and unknowns after that; Jev's recommendation and operator controls remain visible in a distinct review section.
 - The research panel shows the report date, source-linked claims, evidence recency, and unresolved questions.
 - The grading panel shows all rubric criteria, score, rationale, source links, and explicit unknowns.
 - The next-step panel shows Jev's judged evidence gaps and probabilities, the application's transparent recommendation rule, and the unresolved state when the confidence or margin threshold is not met.
