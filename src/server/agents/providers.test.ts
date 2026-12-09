@@ -35,7 +35,7 @@ test("local mode uses Ollama for research and grading without an OpenAI API key"
     const content = body.messages[0].content.includes("Independently grade")
       ? { criteria: [{ id: "sector", score: "unknown", rationale: "Insufficient evidence.", sourceIds: [], verificationQuestion: "What does the company build?" }] }
       : { date: "2026-12-08", claims: [], openQuestions: [] };
-    return Response.json({ model: "qwen3:1.7b", choices: [{ message: { content: JSON.stringify(content) } }] });
+    return Response.json({ model: "qwen3:1.7b", message: { content: JSON.stringify(content) } });
   });
   const providers = localProviders({ OLLAMA_MODEL: "qwen3:1.7b", TYPESAFE_API_KEY: "typesafe-test-key" }, () => jev, fetcher);
 
@@ -49,10 +49,15 @@ test("local mode uses Ollama for research and grading without an OpenAI API key"
   await expect(providers.grading.grade(gradingInput)).resolves.toMatchObject({ model: "qwen3:1.7b", criteria: [{ score: "unknown" }] });
 
   const [url, init] = fetcher.mock.calls[0];
-  expect(url).toBe("http://127.0.0.1:11434/v1/chat/completions");
+  expect(url).toBe("http://127.0.0.1:11434/api/chat");
   expect(new Headers(init?.headers).has("authorization")).toBe(false);
-  expect(JSON.parse(String(init?.body))).toMatchObject({ max_tokens: 1800, temperature: 0 });
-  expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toMatchObject({ max_tokens: 1200, temperature: 0 });
+  expect(JSON.parse(String(init?.body))).toMatchObject({
+    stream: false, think: false, options: { num_predict: 1800, temperature: 0 },
+    format: { required: ["date", "claims", "openQuestions"] },
+  });
+  expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toMatchObject({
+    options: { num_predict: 1200, temperature: 0 }, format: { required: ["criteria"] },
+  });
   const researchRequest = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
   const gradingRequest = JSON.parse(String(fetcher.mock.calls[1][1]?.body));
   expect(researchRequest.messages[0].content).toContain("Write a dated research brief");

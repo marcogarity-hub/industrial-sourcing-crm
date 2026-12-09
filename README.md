@@ -35,7 +35,7 @@ python3 ps5/validate_evidence.py /path/to/run/input.json /path/to/run/verificati
 
 Continue only after the command succeeds. Deduplicate the leads in `verified.json` into `candidates.json` and give the grader those two files and the rubric. Pass the top 30 eligible companies, or all eligible companies if fewer qualify, to the brief agent along with the verified source links and coverage counts. Use a separate session with tools and credentials disabled for each agent, and save its response yourself. Review the brief as the final human step.
 
-The collector and validator are runnable now. An automated scheduler, tool isolation, deduplication, and ranking still need to be wired together for a scheduled run.
+[`workflow.bpmn`](workflow.bpmn) documents the PS5 brief preparation and release workflow. Its approved shortlist is the handoff to the CRM rounds below. The collector and validator are runnable now. An automated scheduler still needs to wire together collection, tool isolation, deduplication, and ranking.
 
 ## Round 1: Sourcing pipeline
 
@@ -55,11 +55,11 @@ The collector adds raw `sources` and `coverage` to the run's `input.json`. The v
 
 ## Round 2 · Independent research and next-step decisions
 
-The TypeScript workspace adds independent research, grading and a Jev follow-up recommendation. Open a company in **Pipeline** to start or retry a review, inspect the three results, record an operator decision, or download a Markdown brief. Open an imported run in **Sourcing** to start reviews for all its matched companies. **Public demo** includes a synthetic review for Fieldnote Robotics.
+The TypeScript workspace adds independent research, grading and a Jev follow-up recommendation. Open a company in **Pipeline** to start or retry a review, inspect the three results, record an operator decision, or download a Markdown brief. Open an imported run in **Sourcing** to start reviews for all its matched companies. Open **Fieldnote Robotics** at `/demo/companies/1` to see its evidence dossier with synthetic research, grades and a follow-up.
 
 ### Run locally
 
-Use Node.js 24 and Python 3 for migration tests.
+Use Node.js 24 and Python 3 for migration tests. Start the Ollama app or run `ollama serve` in a separate terminal. Pull the model only if it is missing from `ollama list`.
 
 ```sh
 npm ci
@@ -67,7 +67,9 @@ ollama pull qwen3:1.7b
 CRM_LOCAL_MOCK=1 OLLAMA_MODEL=qwen3:1.7b npm run dev
 ```
 
-Open http://127.0.0.1:5173 and sign in with `local-crm-password`. Local mode uses PostgreSQL storage in the ignored `.crm-dev/` directory. Research and Grader use separate, stateless calls to the same local model with 1,800 and 1,200 token response caps. They analyze approved source facts imported into the CRM; they do not crawl the web. When `OLLAMA_MODEL` is empty, Research and Grader use simulated responses. If `.env` contains `TYPESAFE_API_KEY`, Jev uses that key for the follow-up decision. Without it, Jev is simulated too. `TYPESAFE_MODEL` is optional. `CRM_LOCAL_DB=memory://` starts with a temporary workspace. Set `CRM_PASSWORD` to override the local default. Create your own test shortlist or use `crm/demo.json` as a synthetic import.
+Open http://127.0.0.1:5173 and sign in with `local-crm-password`. Local mode uses PostgreSQL storage in the ignored `.crm-dev/` directory. Research and Grader use separate, stateless calls to the same local model with 1,800 and 1,200 token response caps. When `OLLAMA_MODEL` is empty, both use simulated responses. If `.env` contains `TYPESAFE_API_KEY`, Jev sends the two reports and their cited evidence to TypeSafe for the follow-up decision. Otherwise Jev uses a simulated response. `TYPESAFE_MODEL` is optional. `CRM_LOCAL_DB=memory://` starts with a temporary workspace. Set `CRM_PASSWORD` to override the local default. Use `crm/demo.json` as a synthetic import.
+
+Company profiles cover the approved facts in imported shortlists. To expand a profile, collect newer evidence upstream, verify it, and import a dated shortlist covering the same company domain. NSF award records, company product pages, and public pilot announcements can supply evidence without a paid model or search API. The dossier keeps previous snapshots and citations visible. Source dates reflect the captures, and criteria with insufficient evidence remain unknown.
 
 ```sh
 npm test -- --run
@@ -79,8 +81,9 @@ npm run test:e2e
 
 ### Configure Vercel and Supabase
 
-1. Create a Supabase development project and apply [the CRM migration](supabase/migrations/0001_crm.sql) through the SQL Editor or Supabase CLI. Grant the server access through the Supabase service role.
-2. Configure a Vercel project for the repository with Node.js 24, the Vite preset, and environment variables from [the example](.env.example). Set the following server-side values for the preview.
+Deploy with the Vite preset and Node.js 24. The public `/demo` route serves built-in synthetic records and sample results without database or model credentials. Use `/demo` as the public entry point. The optional sign-in workspace requires separate configuration.
+
+To smoke-test the authenticated workspace on a hosted preview, create a separate Supabase development project for synthetic records and apply [the CRM migration](supabase/migrations/0001_crm.sql). Set these server-side environment variables for that preview.
 
    | Variable | Value |
    |---|---|
@@ -90,12 +93,9 @@ npm run test:e2e
    | `CRM_APP_ORIGIN` | HTTPS origin from which operators open the app |
    | `SUPABASE_URL` | Supabase project's HTTPS API URL |
    | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key |
-   | `RESEARCH_AGENT_API_KEY`, `RESEARCH_MODEL` | OpenAI key and Chat Completions model for source-linked research |
-   | `GRADER_AGENT_API_KEY`, `GRADING_MODEL` | OpenAI key and Chat Completions model for independent grading |
-   | `TYPESAFE_API_KEY`, `TYPESAFE_MODEL` | TypeSafe key and optional Jev model override |
+   | `CRM_HOSTED_DEMO` | `1` to simulate all three provider responses in the authenticated test workspace |
 
-3. Start with an authorized Vercel preview pointed at the Supabase development project. Test sign-in, shortlist import, a company review, a reviewer decision, and brief download on the configured HTTPS origin. Check that `/demo` serves only synthetic records and that `/api/companies` rejects requests without a session. Reopen the preview in a new browser context, sign in, and confirm that stored results and decisions persist.
-4. For local development using the Supabase and model providers, copy the relevant values into an ignored `.env` and set `CRM_APP_ORIGIN=http://127.0.0.1:5173`. Run `npm run dev`. The research provider summarizes approved imported source facts, and source dates reflect the import snapshots.
+Test sign-in, a synthetic shortlist import, a company review, a reviewer decision, and brief download on the configured HTTPS origin. Check that `/demo` serves only its built-in synthetic records and that the configured `/api/companies` route rejects requests without a session. Reopen the preview in a new browser context, sign in, and confirm that stored results and decisions persist.
 
 ### Compare the legacy workspace
 

@@ -1,8 +1,9 @@
 import { z } from "zod";
 
+export { questionVersion } from "../../models.ts";
+
 export const researchVersion = "sourcing-research-v1";
 export const gradingVersion = "sourcing-grading-v1";
-export const questionVersion = "sourcing-follow-up-v2";
 
 const message = z.string().trim().min(1).max(3000);
 const sourceIds = z.array(message).max(25);

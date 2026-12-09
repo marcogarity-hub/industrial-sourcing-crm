@@ -111,9 +111,10 @@ export async function retryWorkflow(id: string, repositories: CrmRepositories, p
   if (!grading) return requireWorkflow(id, repositories);
 
   const citations = new Set([...research.claims, ...grading.criteria].flatMap((item) => item.sourceIds));
+  const citedSources = sources.filter(({ id: sourceId }) => citations.has(sourceId));
   const jev: JevInput = {
-    research, grading, sources: sources.filter(({ id: sourceId }) => citations.has(sourceId)),
-    options: followUpOptions(grading, gradingInput.rubric),
+    research, grading, sources: citedSources,
+    options: followUpOptions(grading, gradingInput.rubric, citedSources),
   };
   await attempt("jev", jev, questionVersion, async () => validatedChoice(await providers.jev.chooseNext(jev), jev.options),
     (result) => result.unresolved);

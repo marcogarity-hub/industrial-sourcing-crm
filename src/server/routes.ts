@@ -49,18 +49,23 @@ async function upload(request: Request) {
   }
 }
 
+export function routeDemo(request: Request) {
+  const [root, action, id, detail, ...extra] = new URL(request.url).pathname.split("/").slice(1);
+  if (root !== "api" || action !== "demo") return;
+  if (extra.length) return json({ error: "Route not found." }, 404);
+  if (request.method !== "GET") return json({ error: "Demo is read-only." }, 405);
+  if (!id && !detail) return json(demoWorkspace);
+  const demo = id === "companies" && positiveId(detail ?? "") && demoCompanies.find((company) => company.id === Number(detail));
+  return demo ? json(demo) : json({ error: "Demo company not found." }, 404);
+}
+
 export async function routeRequest(request: Request, options: RouteOptions) {
+  const demo = routeDemo(request);
+  if (demo) return demo;
   const { pathname } = new URL(request.url);
   const [root, action, id, detail, ...extra] = pathname.split("/").slice(1);
   const method = request.method;
   if (root !== "api" || extra.length) return json({ error: "Route not found." }, 404);
-
-  if (action === "demo") {
-    if (method !== "GET") return json({ error: "Demo is read-only." }, 405);
-    if (!id) return json(demoWorkspace);
-    const demo = id === "companies" && positiveId(detail ?? "") && demoCompanies.find((company) => company.id === Number(detail));
-    return demo ? json(demo) : json({ error: "Demo company not found." }, 404);
-  }
 
   const session = readSession(request, options.sessionSecret);
   if (action === "auth" && id === "session" && method === "GET" && !detail) {

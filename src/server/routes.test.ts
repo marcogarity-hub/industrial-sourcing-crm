@@ -1,5 +1,18 @@
 import { expect, test, vi } from "vitest";
 import { routeRequest, type RouteOptions } from "./routes.ts";
+import { productionRequest } from "./runtime.ts";
+
+test("serves the hosted sample without a workspace database or provider credentials", async () => {
+  vi.stubEnv("SUPABASE_URL", "");
+  try {
+    const ask = (path: string, init?: RequestInit) => productionRequest(new Request(`https://crm.example${path}`, init));
+    expect(await (await ask("/api/demo/companies/1")).json()).toMatchObject({ name: "Fieldnote Robotics" });
+    expect((await ask("/api/demo/companies/1", { method: "PATCH" })).status).toBe(405);
+    expect((await ask("/api/companies/1")).status).toBe(503);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 test("keeps public demo reads separate from private routes and requires origin and CSRF for mutations", async () => {
   const options: RouteOptions = {

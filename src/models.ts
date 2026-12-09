@@ -1,5 +1,13 @@
 export type SourceLink = { id: string; url: string };
 
+export const questionVersion = "sourcing-follow-up-v3";
+export const followUpThresholds = {
+  stop: 0.3,
+  investigateAbove: 0.7,
+  choiceConfidence: 0.5,
+  choiceMargin: 0.15,
+} as const;
+
 export const stages = ["New", "Researching", "Ready for outreach", "Contacted", "Passed"] as const;
 export type Stage = typeof stages[number];
 export type Company = {

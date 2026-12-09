@@ -1,10 +1,12 @@
-import { configuredProviders } from "./agents/providers.ts";
+import { configuredProviders, mockProviders } from "./agents/providers.ts";
 import { readConfig } from "../config.ts";
 import { createRepositories } from "./repositories.ts";
-import { routeRequest } from "./routes.ts";
+import { routeDemo, routeRequest } from "./routes.ts";
 import { createServerClient } from "./supabase.ts";
 
 export function productionRequest(request: Request) {
+  const demo = routeDemo(request);
+  if (demo) return demo;
   try {
     const config = readConfig(process.env);
     const origin = process.env.CRM_APP_ORIGIN ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
@@ -17,7 +19,7 @@ export function productionRequest(request: Request) {
       operator: process.env.CRM_OPERATOR || "operator",
       origin,
       secure: new URL(origin).protocol === "https:",
-      providers: configuredProviders(config, process.env),
+      providers: process.env.CRM_HOSTED_DEMO === "1" ? mockProviders() : configuredProviders(config, process.env),
     });
   } catch {
     return Response.json({ error: "Workspace configuration is incomplete." }, { status: 503 });

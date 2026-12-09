@@ -26,6 +26,7 @@ test("maps low research-worthiness to no additional research", () => {
 
 test("keeps Jev unresolved in the uncertainty band or when its answers conflict", () => {
   expect(validatedChoice({ model: "jev", choice: "verify_stage", probabilities: { verify_stage: 0.9, no_additional_research: 0.1 }, worthwhileProbability: 0.5 }, options).unresolved).toBe(true);
+  expect(validatedChoice({ model: "jev", choice: "verify_stage", probabilities: { verify_stage: 0.9, no_additional_research: 0.1 }, worthwhileProbability: 0.7 }, options).unresolved).toBe(true);
   expect(validatedChoice({ model: "jev", choice: "no_additional_research", probabilities: { verify_stage: 0.1, no_additional_research: 0.9 }, worthwhileProbability: 0.9 }, options).unresolved).toBe(true);
 });
 

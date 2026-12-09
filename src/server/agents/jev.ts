@@ -1,7 +1,8 @@
 import { choice, noul, TypeSafeClient } from "@typesafe-ai/sdk";
-import { jevOutput, questionVersion, type FollowUp, type GradingInput, type GradingOutput, type JevProvider, type JevResult } from "./types.ts";
+import { followUpThresholds } from "../../models.ts";
+import { jevOutput, questionVersion, type ApprovedSource, type FollowUp, type GradingInput, type GradingOutput, type JevProvider, type JevResult } from "./types.ts";
 
-export function followUpOptions(grading: GradingOutput, rubric: GradingInput["rubric"]): FollowUp[] {
+export function followUpOptions(grading: GradingOutput, rubric: GradingInput["rubric"], citedSources: ApprovedSource[]): FollowUp[] {
   const gaps = grading.criteria.flatMap((criterion) => {
     if (criterion.score === 2) return [];
     const description = rubric.find(({ id }) => id === criterion.id)!.description;
@@ -11,10 +12,11 @@ export function followUpOptions(grading: GradingOutput, rubric: GradingInput["ru
       gap: criterion.rationale,
     }];
   });
-  if (!gaps.length) gaps.push({
+  const latestDate = citedSources.map(({ date }) => date).sort().at(-1);
+  if (latestDate || !gaps.length) gaps.push({
     id: "verify_current_status",
-    question: "Has the company changed materially since the most recent source date?",
-    gap: "The rubric criteria are supported. A source may have become outdated.",
+    question: latestDate ? `Has the company changed materially since ${latestDate}?` : "What evidence confirms the company's current status?",
+    gap: latestDate ? `The newest cited evidence was captured on ${latestDate}.` : "The review has no dated citations.",
   });
   return [...gaps, {
     id: "no_additional_research",
@@ -34,18 +36,16 @@ export function validatedChoice(output: unknown, options: FollowUp[]): JevResult
     throw new Error("Jev returned choices or probabilities that do not match the supplied options.");
   }
   const noMoreResearch = options.find(({ id }) => id === "no_additional_research");
-  const inUncertaintyBand = result.worthwhileProbability > 0.3 && result.worthwhileProbability < 0.7;
-  const conflicts = result.worthwhileProbability >= 0.7 && result.choice === noMoreResearch?.id;
-  const suggestedChoice = result.worthwhileProbability <= 0.3 && noMoreResearch ? noMoreResearch.id : result.choice;
-  const suggestionProbability = result.probabilities[suggestedChoice];
-  const suggestionRanked = [...probabilities].sort((a, b) => b - a);
+  const investigate = result.worthwhileProbability > followUpThresholds.investigateAbove;
+  const stop = result.worthwhileProbability <= followUpThresholds.stop && noMoreResearch;
+  const unresolved = !stop && (!investigate || result.choice === noMoreResearch?.id ||
+    selected < followUpThresholds.choiceConfidence || selected - (ranked[1] ?? 0) < followUpThresholds.choiceMargin);
   return {
-    ...result, choice: suggestedChoice,
+    ...result, choice: stop ? stop.id : result.choice,
     options,
     questionVersion,
     timestamp: new Date().toISOString(),
-    unresolved: inUncertaintyBand || conflicts || (result.worthwhileProbability >= 0.7 &&
-      (suggestionProbability < 0.5 || suggestionProbability - (suggestionRanked[1] ?? 0) < 0.15)),
+    unresolved,
   };
 }
 

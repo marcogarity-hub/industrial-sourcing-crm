@@ -27,7 +27,8 @@ test("persists separate inputs, gates Jev on both results, and retries without r
       grading: second.attempts[2].result,
     });
     expect(chooseNext.mock.calls[0][0].sources.length).toBeGreaterThan(0);
-    expect(second.attempts[3].result).toMatchObject({ questionVersion: "sourcing-follow-up-v2", model: "mock-jev" });
+    expect(chooseNext.mock.calls[0][0].options).toContainEqual(expect.objectContaining({ id: "verify_current_status" }));
+    expect(second.attempts[3].result).toMatchObject({ questionVersion: "sourcing-follow-up-v3", model: "mock-jev" });
   } finally {
     await local.db.close();
   }

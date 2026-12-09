@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { type Send } from "../client";
-import { type CompanyDetail, type PublicWorkflow, type SourceLink } from "../models";
+import { followUpThresholds, questionVersion, type CompanyDetail, type PublicWorkflow, type SourceLink } from "../models";
 import { type GradingOutput, type JevResult, type ResearchOutput } from "../server/agents/types";
 import { CitationLinks } from "./CitationLinks";
 
@@ -62,10 +62,14 @@ function WorkflowPanels({ workflow, links, demo, send, reload }: {
       {selection ? <>
         <p><strong>{selection.unresolved ? "Unresolved" : selected?.question}</strong></p>
         <small>{selection.model} · {selection.questionVersion} · {selection.timestamp.slice(0, 10)}</small>
+        <p>Chance that further research is worthwhile · {Math.round(selection.worthwhileProbability * 100)}%</p>
         <ul>{selection.options.map((option) => <li key={option.id}>
           {option.question} · {Math.round((selection.probabilities[option.id] ?? 0) * 100)}%
           <small>{option.gap}</small>
         </li>)}</ul>
+        {selection.questionVersion === questionVersion && <details><summary>How the recommendation is chosen</summary>
+          <p>At {followUpThresholds.stop * 100}% or below, the CRM suggests stopping. Above {followUpThresholds.investigateAbove * 100}%, it suggests a follow-up if the option has at least {followUpThresholds.choiceConfidence * 100}% probability and leads the next option by {followUpThresholds.choiceMargin * 100} percentage points or more. Other results remain unresolved.</p>
+        </details>}
       </> : <p>{jev?.status === "unresolved" ? "Jev could not resolve the follow-up." : "Jev follow-up pending."}</p>}
       {lastDecision && <p>Reviewer {lastDecision.action === "accept" ? "accepted" : lastDecision.action === "edit" ? "edited" : "dismissed"}
         {lastDecision.text ? ` · ${lastDecision.text}` : ""} <small>{lastDecision.operator} · {lastDecision.created_at.slice(0, 10)}</small></p>}
