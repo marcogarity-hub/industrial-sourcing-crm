@@ -21,7 +21,10 @@
   "counts": {"discovered": 38, "distinct": 10, "scored": 6, "eligible": 6, "shortlisted": 6},
   "sources": {
     "fieldnote": "https://fieldnote.example/robotics-deployment",
+    "fieldnote-pilot": "https://fieldnote.example/pilots/short-run-machine-tending",
     "northline": "https://northline.example/products/factory-vision",
+    "northline-pilot": "https://alder-fabrication.example/case-studies/northline-inspection-pilot",
+    "northline-team": "https://northline.example/about/technical-team",
     "ironwood": "https://ironwood.example/company",
     "relay": "https://relay.example/automation-platform",
     "kiln": "https://kiln.example/industrial-robots",
@@ -39,12 +42,11 @@
       "facts": {
         "domain": {"value": "fieldnote.example", "source_ids": ["fieldnote"]},
         "product": {"value": "Vision guided robot cells for short-run production", "source_ids": ["fieldnote"]},
-        "deployment": {"value": "Pilot package described for regional manufacturers", "source_ids": ["northline"]},
-        "customer_evidence": {"value": "Named customer evidence not independently confirmed", "source_ids": ["northline"]}
+        "deployment": {"value": "An October 2026 pilot note describes one machine-tending cell at a Michigan contract manufacturer. The note reports two part families and a 28-minute changeover, without a before-pilot baseline.", "source_ids": ["fieldnote-pilot"]}
       },
       "criteria": {
         "sector_fit": {"points": 2, "reason": "Directly supports factory automation", "source_ids": ["fieldnote"]},
-        "deployment_readiness": {"points": 2, "reason": "Pilot package and integration approach are described", "source_ids": ["northline"]},
+        "deployment_readiness": {"points": 2, "reason": "The pilot note identifies the installed cell, the production task, and the measured changeover time", "source_ids": ["fieldnote-pilot"]},
         "team_evidence": {"points": "unknown", "verification_question": "Who leads product deployment?"}
       },
       "total": 4,
@@ -57,13 +59,15 @@
       "eligible": true,
       "facts": {
         "domain": {"value": "northline.example", "source_ids": ["northline"]},
-        "product": {"value": "Inspection cameras and defect detection software", "source_ids": ["northline"]},
-        "market": {"value": "Targets mid-market metal fabrication shops", "source_ids": ["signal"]}
+        "product": {"value": "A line-side camera checks weld-bead presence and bolt-hole spacing. The inspection result is sent to the line controller before parts reach the reject gate.", "source_ids": ["northline"]},
+        "deployment": {"value": "Alder Fabrication describes a September 2026 pilot on one weld cell in Toledo, Ohio. Operators ran 640 brackets. The pilot report logs 17 flags, of which 4 were confirmed defects.", "source_ids": ["northline-pilot"]},
+        "pilot_limitations": {"value": "The pilot report does not say whether all unflagged brackets were checked. The reported counts establish neither the missed-defect rate nor performance at other sites.", "source_ids": ["northline-pilot"]},
+        "team": {"value": "The company’s team page credits its technical lead with commissioning vision systems for stamping lines. It lists no dates, employers, or past installations to corroborate that claim.", "source_ids": ["northline-team"]}
       },
       "criteria": {
-        "sector_fit": {"points": 2, "reason": "Manufacturing quality control is the primary use case", "source_ids": ["northline"]},
-        "deployment_readiness": {"points": 1, "reason": "Product workflow is clear; installation model needs confirmation", "source_ids": ["northline"]},
-        "team_evidence": {"points": 1, "reason": "Leadership roles are described but operating history is limited", "source_ids": ["signal"]}
+        "sector_fit": {"points": 2, "reason": "Inspection targets manufacturing defects on a production line", "source_ids": ["northline", "northline-pilot"]},
+        "deployment_readiness": {"points": 1, "reason": "A customer describes a single-cell pilot. Sustained performance and routine rollout remain unverified.", "verification_question": "Did Alder keep the system after the pilot, and how were unflagged brackets audited?", "source_ids": ["northline-pilot"]},
+        "team_evidence": {"points": 1, "reason": "Relevant experience is self-reported and lacks a named installation.", "verification_question": "Which prior vision system did the technical lead commission?", "source_ids": ["northline-team"]}
       },
       "total": 4,
       "assessed": 3

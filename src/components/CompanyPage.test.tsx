@@ -19,6 +19,10 @@ test("presents company details as an evidence dossier with a compact evidence su
   const result = renderToStaticMarkup(<CompanyPage company={company} demo send={async () => { throw new Error(); }} reload={async () => {}} />);
   expect(result).toContain("dossier-summary");
   expect(result).toContain("Imported fit score");
+  expect(result).toContain("4 / 4 points");
+  expect(result).toContain("2 of 3 criteria scored");
+  expect(result).toContain("6 points across the full rubric");
+  expect(result).toContain("Team evidence <strong>Unknown</strong>");
   expect(result).toContain("Sources");
   expect(result).toContain("Latest evidence");
   expect(result.indexOf("Imported evidence")).toBeLessThan(result.indexOf("Research report"));

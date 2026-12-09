@@ -4,6 +4,10 @@ import { type Send } from "../client";
 import { CitationLinks } from "./CitationLinks";
 import { DecisionPanels } from "./DecisionPanels";
 
+function fieldLabel(key: string) {
+  return key.replaceAll("_", " ").replace(/^./, (character) => character.toUpperCase());
+}
+
 export function CompanyPage({ company, demo, send, reload }: {
   company: CompanyDetail; demo: boolean; send: Send; reload: () => Promise<void>;
 }) {
@@ -21,37 +25,45 @@ export function CompanyPage({ company, demo, send, reload }: {
   }
 
   const latestEvidence = company.evidence[0];
-  const sourceCount = new Set(company.evidence.flatMap(({ id, source_links_json }) =>
-    source_links_json.map(({ id: sourceId }) => `${id}:${sourceId}`))).size;
+  const criteria = Object.entries(latestEvidence?.criteria_json ?? {});
+  const assessed = criteria.filter(([, { points }]) => typeof points === "number").length;
+  const sourceCount = new Set(company.evidence.flatMap(({ source_links_json }) =>
+    source_links_json.map(({ url }) => url))).size;
 
   return <>
     <a href={demo ? "/demo" : "/"}>← Company pipeline</a>
-    <div className="page-heading"><div><h1>{company.name}</h1><p>{company.domain ?? "Domain unverified"} · {company.stage}</p></div>
+    <div className="page-heading"><div><h1>{company.name}</h1><p>{company.domain ?? "Domain unverified"} · {company.stage}{demo && " · Synthetic demo"}</p></div>
       {!demo && <a className="button secondary" href={`/api/companies/${company.id}/brief`}>Download brief</a>}</div>
     <section className="panel dossier-summary" aria-label="Company evidence summary">
       <h2>Evidence at a glance</h2>
       <dl className="dossier-metrics">
-        <div><dt>Imported fit score</dt><dd>{latestEvidence?.total == null ? "Not scored" : `${latestEvidence.total} points`}
-          {latestEvidence?.assessed != null && <small>{latestEvidence.assessed} criteria assessed</small>}</dd></div>
-        <div><dt>Sources</dt><dd>{sourceCount}<small>linked source{sourceCount === 1 ? "" : "s"}</small></dd></div>
+        <div><dt>Imported fit score</dt><dd>{latestEvidence?.total == null || !assessed ? "Not scored" : `${latestEvidence.total} / ${assessed * 2} points`}
+          {criteria.length > 0 && <small>{assessed} of {criteria.length} criteria scored · {criteria.length * 2} points across the full rubric</small>}</dd></div>
+        <div><dt>Sources</dt><dd>{sourceCount}<small>distinct cited page{sourceCount === 1 ? "" : "s"} across imports</small></dd></div>
         <div><dt>Latest evidence</dt><dd>{latestEvidence?.capture_date ?? "No evidence yet"}
           {latestEvidence && <small>{latestEvidence.rubric_version}</small>}</dd></div>
       </dl>
+      {criteria.length > 0 && <ul className="dossier-criteria" aria-label="Latest imported criterion scores">
+        {criteria.map(([id, { points }]) => <li key={id}>{fieldLabel(id)} <strong>{typeof points === "number" ? `${points} / 2` : "Unknown"}</strong></li>)}
+      </ul>}
     </section>
     <div className="columns dossier-layout">
       <div className="dossier-main"><section className="panel dossier-evidence"><h2>Imported evidence</h2>
         {company.evidence.map((item) => <details key={item.id} open>
-          <summary>{item.capture_date} · {item.run_id}</summary>
+          <summary>{item.capture_date} · {item.source_links_json.length} cited {item.source_links_json.length === 1 ? "source" : "sources"}</summary>
+          <p className="evidence-run">Import {item.run_id}{item.target_region && ` · ${item.target_region}`}</p>
           <dl>{Object.entries(item.facts_json).map(([name, value]) => <div key={name}>
-            <dt>{name.replaceAll("_", " ")}</dt><dd>{typeof value.value === "string" ? value.value : JSON.stringify(value.value)}
-              <CitationLinks links={item.source_links_json} refs={value.source_ids} /></dd>
+            <dt>{fieldLabel(name)}</dt><dd>{value.value == null ? "Unknown" : typeof value.value === "string" ? value.value : JSON.stringify(value.value)}
+              <CitationLinks links={item.source_links_json} refs={value.source_ids} />
+              {value.value != null && !value.source_ids?.length && <small>No source cited</small>}</dd>
           </div>)}</dl>
           <h3>Imported rubric · {item.rubric_version}</h3>
           <ul>{Object.entries(item.criteria_json).map(([key, criterion]) => <li key={key}>
-            {key.replaceAll("_", " ")} · {criterion.points} {criterion.reason ?? criterion.verification_question}
+            <strong>{fieldLabel(key)} · {typeof criterion.points === "number" ? `${criterion.points} / 2` : "Unknown"}</strong>
+            {criterion.reason && <span> {criterion.reason}</span>}
             <CitationLinks links={item.source_links_json} refs={criterion.source_ids} />
+            {criterion.verification_question && <small>{criterion.verification_question}</small>}
           </li>)}</ul>
-          {item.total != null && <p>{item.total} points · {item.assessed ?? "Unknown"} criteria assessed</p>}
         </details>)}
       </section><DecisionPanels company={company} demo={demo} send={send} reload={reload} /></div>
       <aside>

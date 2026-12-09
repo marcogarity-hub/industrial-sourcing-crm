@@ -7,6 +7,8 @@ description: Plan free searches and hand the collector's raw startup sourcing ev
 
 Use the operator's date window, search themes, and target region. Default to the United States and plan searches across multiple regions of the country. Pair industrial terms such as machine vision, robotic workcells, and factory automation with launch, pilot, demo day, or fundraising signals. Use different queries for trade shows, accelerator and university cohorts, investor announcements, and company pages.
 
+Use available queries to seek proof of deployment and team experience alongside company discovery. Favor customer case studies, named facility installs, award records that identify the recipient, and public technical biographies. Look for documents that give a date, a customer or project, the industrial task, and a measured result with its scope or baseline. Treat search snippets and community links as leads for follow-up when they lack those details.
+
 Add a `searches` object to `input.json`. Each source has a list of objects with a `query` string. Give the plan to the program that collects source evidence.
 
 - `exa` searches the web using an Exa Starter key. Include event and university domains where helpful with `includeDomains`. Use `category: "company"` for company discovery. Use publication date filters on general web queries. Use up to 20 queries, with 10 results per query.

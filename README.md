@@ -39,7 +39,7 @@ Continue only after the command succeeds. Deduplicate the leads in `verified.jso
 
 ## Round 1: Sourcing pipeline
 
-The local CRM turns a completed shortlist into a reviewable pipeline. It records dated evidence, preserves reviewer fields when research is reimported, and puts uncertain or follow-up leads in a decision queue. Requires Python 3.11 or newer.
+The local CRM turns a completed shortlist into a reviewable pipeline. It records dated evidence, preserves reviewer fields when research is reimported, and puts uncertain or follow-up leads in a decision queue. Open `/demo` on the deployed site to browse the synthetic pipeline, then open a company to see its imported evidence and stage history. The original local CRM requires Python 3.11 or newer.
 
 From this project directory, start the app with a local passphrase:
 
