@@ -2,23 +2,38 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the Python CRM with a Vercel-hosted TypeScript and React application backed by Supabase, with independent research and grading agents and Jev selecting the highest-priority follow-up.
+**Goal:** Complete the local-first research and review workflow in the existing TypeScript/React CRM: independent Ollama research and grading calls, a TypeSafe Jev recommendation, and an operator-centered CRM view. Keep Vercel/Supabase available for the isolated synthetic hosted preview.
 
-**Architecture:** Build a Vite React TypeScript client and TypeScript serverless API routes for auth, data access, orchestration, and report output. Use Supabase Postgres as the durable store and keep the current Python CRM as a read-only migration/reference source until parity checks pass. Provider clients are interfaces with deterministic mocks for tests and real implementations configured through environment secrets.
+**Architecture:** Continue the Vite React TypeScript app and server orchestration already in the repository. Local mode uses PGlite and Ollama's localhost OpenAI-compatible API; Research and Grader are independent provider calls with separate prompts and payloads. TypeSafe Jev judges supplied gaps, while deterministic application code decides whether confidence is sufficient to show a suggestion. Vercel/Supabase remains the isolated, synthetic hosted preview; it never attempts to reach localhost Ollama or exposes private local data.
 
-**Tech Stack:** TypeScript, React, Vite, Vercel Functions, Supabase PostgreSQL and JavaScript client, TypeSafe JavaScript/TypeScript SDK, Vitest, Playwright.
+**Tech Stack:** TypeScript, React, Vite, Ollama local API, TypeSafe JavaScript SDK, PGlite local storage, Supabase/Vercel hosted preview, Vitest, Playwright.
 
 **Spec:** `docs/superpowers/specs/2026-12-08-independent-research-jev-design.md`
 
 ## Global Constraints
 
-- The TypeScript application deploys on Vercel and uses Supabase PostgreSQL.
+- Local workspace runs with Ollama and PGlite; hosted preview uses synthetic data and mocked agents unless separately configured.
+- Local and hosted modes never expose local data, credentials, or an Ollama listener to the internet.
 - The researcher does not assign rubric scores. The grader does not receive the research report.
-- Jev receives the research report, grader results, and validated cited evidence, and only selects from supplied follow-up options.
+- Jev judges evidence gaps using both completed reports and cited evidence. Application code applies explicit confidence and margin thresholds before displaying a recommendation.
 - `unknown` remains unknown without sufficient evidence. Jev does not alter grades or invent evidence.
 - Keep workspace routes authenticated and public demo data synthetic, separate, and read-only.
-- Credentials stay in ignored local `.env` for development and deployment environment secrets in Vercel.
+- Credentials stay in ignored local `.env`; hosted preview uses only synthetic data and its own deployment secrets.
 - Never run Python and TypeScript applications concurrently against one database until migration and compatibility have been verified.
+
+## CRM Frame Selection (implementation gate)
+
+Before changing the production CRM layout, present these five frames using the existing app's real fields and wait for the operator to choose one:
+
+1. **Sourcing inbox:** prioritized company rows on the left; a right-side review drawer shows coverage, next action, and run status.
+2. **Evidence dossier:** company identity and grade summary at top; research claims, source freshness, rubric criteria, and unknowns in a readable vertical dossier.
+3. **Three-column review:** compact company queue, central evidence/research report, and a separate grader/TypeSafe decision rail.
+4. **Research workbench:** one company at a time, with evidence and gaps on the left, independent agent outputs in the center, and human accept/edit/dismiss controls on the right.
+5. **Pipeline board with detail panel:** stage-based board for triage; selecting a company opens the same evidence-first detail in a side panel.
+
+Design cues to borrow: folk's compact relationship-oriented group views, Twenty's configurable views and side-panel navigation, and Attio's single-screen record context. Keep sourcing language, clear uncertainty, source citations, and a calm low-chrome visual style; do not add sales outreach features.
+
+Ask the operator to pick a frame and answer: (a) desktop-only or phone-friendly too, (b) which two fields matter most in the pipeline list, and (c) whether the first-run view should be a company queue or the last opened company. The selected frame is implemented in Task 3; until then workflow/API work can continue without reshaping the production UI.
 
 ---
 
@@ -78,7 +93,7 @@
 - [ ] Write tests for auth rejection, CSRF/session validation, shortlist replay/idempotency, domain matching, ambiguity review, stage history, and React rendering of a company and escaped source content.
 - [ ] Implement secure operator sessions using HTTP-only, Secure-in-production, SameSite cookies and constant-time secret comparison. Validate request origin and CSRF for mutations.
 - [ ] Implement shortlist validation and import through Supabase RPCs. Preserve source link validation and existing Python behavior.
-- [ ] Build responsive React Sourcing, Pipeline, and Company screens with filters, coverage, evidence, reviewer edits, and history.
+- [ ] After the operator selects a frame, build responsive React Sourcing, Pipeline, and Company screens in that layout with filters, coverage, evidence, reviewer edits, and history. Retain a usable narrow-screen layout.
 - [ ] Add `/demo` backed only by synthetic rows and read-only API handlers. Test that private IDs or data cannot be fetched through public demo routes.
 - [ ] Run focused tests, full `npm test -- --run`, typecheck, and production build.
 - [ ] Commit the API and interface as `feat: add React CRM workspace and demo`.
@@ -100,10 +115,10 @@
 - [ ] Add mocked-provider tests proving the grader input excludes research narrative, Jev receives both completed outputs and evidence, retries preserve earlier attempts, and failures prevent later stages.
 - [ ] Implement provider interfaces, JSON schemas, output validation, source ID validation, prompt/question version constants, and mock providers for tests.
 - [ ] Implement configurable research and grading adapters from `.env` keys. Provider output must match the validated schemas and cite only source IDs supplied to the call.
-- [ ] Implement the official TypeSafe SDK adapter for Jev using a `choice` question over rubric-gap-derived follow-ups and a `no_additional_research` choice. Persist answer distributions, model ID, question version, and timestamp.
+- [ ] Implement the official TypeSafe SDK adapter for Jev using an atomic typed judgment for whether further research is warranted and a typed choice of the most useful follow-up. Keep question wording, confidence thresholds, and selection rule centralized. Store answer distributions, model ID, question version, and timestamp. Low confidence or a narrow margin produces an unresolved state for the operator.
 - [ ] Implement orchestration as durable stage attempts. A successful stage is immutable; retry creates a new attempt. Any malformed citation or invalid output moves the run to a reviewable error state.
 - [ ] Add the decision panels to React. Display research report, criterion grades, Jev choice and probabilities, source links, and uncertainty independently. Allow accept, edit, or dismiss and record reviewer action/time.
-- [ ] Run deterministic mocked-provider tests and full test/typecheck/build suites.
+- [ ] Run deterministic mocked-provider tests and full test/typecheck/build suites. Add local Ollama request tests showing separate prompts and confirming grader payloads exclude research output; test Jev decision thresholds and unresolved outcomes without spending live TypeSafe credits.
 - [ ] Commit agent orchestration and reviewer UI as `feat: add independent review and Jev follow-up`.
 
 ### Task 5: Brief generation, Vercel deployment, and release verification
