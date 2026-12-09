@@ -4,7 +4,7 @@
 
 **Goal:** Complete the local-first research and review workflow in the existing TypeScript/React CRM: independent Ollama research and grading calls, a TypeSafe Jev recommendation, and an operator-centered CRM view. Keep Vercel/Supabase available for the isolated synthetic hosted preview.
 
-**Architecture:** Continue the Vite React TypeScript app and server orchestration already in the repository. Local mode uses PGlite and Ollama's localhost OpenAI-compatible API; Research and Grader are independent provider calls with separate prompts and payloads. TypeSafe Jev judges supplied gaps, while deterministic application code decides whether confidence is sufficient to show a suggestion. Vercel/Supabase remains the isolated, synthetic hosted preview; it never attempts to reach localhost Ollama or exposes private local data.
+**Architecture:** Continue the Vite React TypeScript app and server orchestration already in the repository. Local mode uses PGlite and Ollama's localhost chat API with structured outputs. Research and Grader use separate prompts and payloads. TypeSafe Jev judges supplied gaps, and deterministic application code applies the confidence rule. Vercel serves a read-only synthetic demo, and an optional authenticated preview can use a separate Supabase project with simulated providers.
 
 **Tech Stack:** TypeScript, React, Vite, Ollama local API, TypeSafe JavaScript SDK, PGlite local storage, Supabase/Vercel hosted preview, Vitest, Playwright.
 
