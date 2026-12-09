@@ -52,3 +52,8 @@ Open `http://127.0.0.1:8765`; choose **Sign in** to enter the private workspace.
 ## Where its data lives
 
 The collector adds raw `sources` and `coverage` to the run's `input.json`. The verifier returns `verification.json` and the validator emits `verified.json` with the approved evidence. Keep the raw file and the verifier's response outside the downstream agent sessions. Keep API credentials in the collector's environment. For PS5, save each real input and its generated `output.md` together under `ps5/examples/<run-id>/`. The design specifies `candidates.json`, `scores.json`, and `shortlist.json` between the validated evidence and the brief.
+
+### Round 2 TypeScript development
+
+Run `npm ci` with Node.js 24, then `npm run dev` to start the React development server.
+Run `npm test -- --run`, `npm run typecheck`, and `npm run build` to verify changes.
