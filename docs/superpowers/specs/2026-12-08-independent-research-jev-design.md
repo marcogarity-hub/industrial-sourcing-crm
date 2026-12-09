@@ -2,30 +2,30 @@
 
 ## Goal
 
-Extend the sourcing CRM into a cloud-hosted review workflow. A research agent documents current, source-linked company findings. An independent grading agent evaluates those sources against the rubric. Jev receives the research report, grading, and supporting evidence, then selects the most valuable next question for human follow-up.
+Extend the sourcing CRM into a local-first review workflow. An Ollama research agent documents current, source-linked company findings. A separate Ollama grading agent independently evaluates validated sources against the rubric. TypeSafe Jev receives the research report, grading, and cited evidence, then recommends what to investigate next. The operator can accept, edit, or dismiss that recommendation.
 
 ## Workflow
 
-1. An operator starts a research run for a company or imported shortlist.
-2. The research agent receives the company identity, research scope, existing evidence, and approved source material. It returns a dated report containing factual claims, source links, evidence dates, uncertainty, and unresolved questions. It does not assign rubric scores.
-3. The grading agent receives the rubric, research sources, and validated evidence. It does not receive the research agent's conclusions or recommendations. It returns a score for each rubric criterion, a source-linked rationale for each supported score, and `unknown` where the evidence is insufficient.
-4. The application assembles the research report, independent grades, and cited evidence into Jev's state. Jev answers one typed choice question selecting the highest-priority follow-up from a fixed set derived from the rubric gaps and sourcing context. The options include `no_additional_research` when no follow-up is justified.
-5. The application saves each agent's output separately and records Jev's chosen follow-up, returned probabilities, model identifier, question version, and run timestamp.
+1. An operator starts a research run for a company or imported shortlist in the local CRM.
+2. The Ollama research agent receives company identity, scope, and approved source material. It returns a dated report containing factual claims, source IDs, evidence dates, uncertainty, and unresolved questions. It does not assign rubric scores.
+3. Independently, the Ollama grading agent receives only the rubric and validated evidence. It never receives the research agent's narrative, conclusions, or recommendations. It returns each criterion's score, cited rationale, and `unknown` where evidence is insufficient. Research and grading use distinct prompts and payloads, even when configured to the same small local model.
+4. After both outputs validate, the application assembles the research report, independent grades, and cited evidence for Jev. Jev judges which supplied evidence gap could most improve the sourcing decision and whether any further investigation is warranted. The application applies the documented confidence and margin rule to those judgments; when confidence is low, it records the result as unresolved. Candidate follow-ups are derived from rubric gaps and source recency.
+5. The application saves each agent's output separately and records Jev's judgment, probabilities, model identifier, question version, and run timestamp.
 6. The CRM company detail and generated brief present research, grading, and Jev's decision together. Each claim and score links to validated sources. The operator can accept, edit, or dismiss the suggested follow-up. The human operator retains responsibility for outreach and final sourcing decisions.
 
-## Cloud deployment and storage
+## Local execution, hosted preview, and storage
 
-Replace the Python server-rendered application with a TypeScript application. Use React for the interactive CRM interface and TypeScript server-side request handlers for authentication, storage access, agent orchestration, and report generation. Deploy the application on Vercel and persist workspace data in Supabase PostgreSQL. Keep local development on the same Supabase schema using a separate development project or schema, with provider calls mocked by default in automated tests. Store Supabase credentials, the CRM session secret, the TypeSafe API key, and research and grading provider credentials in Vercel environment secrets. Load local development values from an ignored `.env` file.
+The existing TypeScript and React CRM remains deployable on Vercel with Supabase PostgreSQL support. Local development uses the ignored `.env` file, local PGlite storage, and Ollama's localhost OpenAI-compatible API for research and grading. Keep one small configurable model for both calls while maintaining distinct prompts and isolated inputs. Automated tests use deterministic provider doubles. Jev uses the TypeSafe SDK only when a local TypeSafe key is configured; otherwise local demonstration mode uses the deterministic Jev mock. Never send private records to a public hosted preview. Vercel cannot reach a developer's localhost Ollama server: hosted preview/demo uses synthetic data and mocked agent providers unless a separately configured remote provider is deliberately added later. Do not require a remote model API key for the local workflow.
 
 Use the existing Python CRM as the behavioral reference during the migration. Preserve shortlist validation, identity matching, idempotent imports, stage history, authenticated workspace behavior, and read-only demo separation. Do not run the Python and TypeScript applications against the same live database until migration and concurrency compatibility have been verified.
 
-Require authentication for all workspace and agent-run routes. Keep public demo data separate and read-only. Never include private workspace results in public demo responses. Do not place credentials, private company notes, or real run inputs in the repository or deployment bundle.
+Require authentication for all workspace and agent-run routes. Keep public demo data separate and read-only. Never include private workspace results in public demo responses. Do not place credentials, private company notes, or real run inputs in the repository or deployment bundle. Ollama remains bound to localhost for local use; no cloud sign-in or cloud key is needed.
 
 ## Agent execution and failures
 
-Research and grading are separate configured agent calls with separate prompts, inputs, outputs, and timestamps. The grader cannot consume the research agent's narrative output. Both may read the same validated evidence and source references. If either call fails, preserve successful earlier outputs, show an actionable retry state, and do not create a Jev decision until both required outputs are available. Retrying a step must not duplicate source records or overwrite a prior successful output without recording a new attempt.
+Research and grading are separate local Ollama calls with separate prompts, inputs, outputs, and timestamps. The grader cannot consume the research agent's narrative output. Both may read the same validated evidence and source references. If either call fails, preserve successful earlier outputs, show an actionable retry state, and do not create a Jev decision until both required outputs are available. Retrying a step must not duplicate source records or overwrite a prior successful output without recording a new attempt. The hosted synthetic demo must not silently imply that it ran local Ollama.
 
-Jev receives only the state needed to prioritize further research. Its answer is advisory. If its response is unavailable, malformed, or too uncertain to distinguish among follow-up choices, save the result as unresolved and let the operator choose. Do not convert Jev's probabilities into company rubric scores or silently alter the grader's result.
+Jev receives only the state needed to judge research gaps, including both completed reports and the cited source evidence. Its judgment is advisory to the operator and does not modify the rubric grades. If its response is unavailable, malformed, or too uncertain to support a recommendation under the documented application rule, save the result as unresolved and let the operator choose. Do not convert Jev's probabilities into company rubric scores or silently alter the grader's result.
 
 All model-produced claims and rationale are treated as untrusted text, rendered escaped, and linked only to source URLs already validated by the CRM. Record the prompt/question version, rubric version, and model identifiers so the decision can be reviewed later.
 
@@ -33,7 +33,7 @@ All model-produced claims and rationale are treated as untrusted text, rendered 
 
 - The research panel shows the report date, source-linked claims, evidence recency, and unresolved questions.
 - The grading panel shows all rubric criteria, score, rationale, source links, and explicit unknowns.
-- The next-step panel shows Jev's selected question and probabilities alongside the question options, plus the evidence gaps that support each candidate.
+- The next-step panel shows Jev's judged evidence gaps and probabilities, the application's transparent recommendation rule, and the unresolved state when the confidence or margin threshold is not met.
 - The operator can accept, edit, or dismiss a follow-up. Accepted follow-ups become the company's next action. Every choice records the operator and timestamp.
 - The brief contains a compact company profile, the independent grading, Jev's suggested next investigation, and source links for each consequential claim.
 - The public demo displays only synthetic records and sample results. It exposes no agent credentials, private records, or mutation controls.
@@ -47,8 +47,8 @@ All model-produced claims and rationale are treated as untrusted text, rendered 
 5. The CRM detail and generated brief show research, criteria grading, and Jev's follow-up together with source links and uncertainty.
 6. An operator can accept, edit, or dismiss the suggested next step, and the choice persists without changing the independent research or grade records.
 7. Agent or Jev failures can be retried without duplicating evidence or overwriting prior attempts. Jev does not run before successful research and grading outputs exist.
-8. TypeScript tests cover shortlist validation, identity matching, persistence, and mocked provider calls. A local migration check compares the existing SQLite replay records with Supabase records. A deployed smoke check verifies authenticated Vercel routes, Supabase persistence across cold starts, and isolation of the read-only demo.
+8. TypeScript tests cover shortlist validation, identity matching, persistence, local Ollama request isolation, Jev's confidence/margin rule, and mocked provider calls. A local migration check compares SQLite replay records with Supabase records. A deployed smoke check verifies authenticated Vercel routes, Supabase persistence across cold starts, and isolation of the synthetic read-only demo.
 
 ## Round boundary
 
-This round delivers the TypeScript/React CRM, configured research and grading agent calls, Jev-based selection of a next research question, persistent review of all three outputs, and Vercel/Supabase deployment support. It does not automate external outreach, treat Jev as an evidence source, let Jev assign company grades, or publish private company data to the demo.
+This round delivers the TypeScript/React CRM, a local Ollama research/grading workflow, TypeSafe Jev recommendations, persistent review of all three outputs, and Vercel/Supabase deployment support for an isolated synthetic preview. It does not automate external outreach, treat Jev as an evidence source, let Jev assign company grades, make the hosted preview access a developer's local model, or publish private company data to the demo.
