@@ -1,4 +1,4 @@
-import { choice, TypeSafeClient } from "@typesafe-ai/sdk";
+import { choice, noul, TypeSafeClient } from "@typesafe-ai/sdk";
 import { jevOutput, questionVersion, type FollowUp, type GradingInput, type GradingOutput, type JevProvider, type JevResult } from "./types.ts";
 
 export function followUpOptions(grading: GradingOutput, rubric: GradingInput["rubric"]): FollowUp[] {
@@ -33,12 +33,19 @@ export function validatedChoice(output: unknown, options: FollowUp[]): JevResult
       probabilities.some((value) => value === undefined) || Math.abs(sum - 1) > 0.02 || selected !== ranked[0]) {
     throw new Error("Jev returned choices or probabilities that do not match the supplied options.");
   }
+  const noMoreResearch = options.find(({ id }) => id === "no_additional_research");
+  const inUncertaintyBand = result.worthwhileProbability > 0.3 && result.worthwhileProbability < 0.7;
+  const conflicts = result.worthwhileProbability >= 0.7 && result.choice === noMoreResearch?.id;
+  const suggestedChoice = result.worthwhileProbability <= 0.3 && noMoreResearch ? noMoreResearch.id : result.choice;
+  const suggestionProbability = result.probabilities[suggestedChoice];
+  const suggestionRanked = [...probabilities].sort((a, b) => b - a);
   return {
-    ...result,
+    ...result, choice: suggestedChoice,
     options,
     questionVersion,
     timestamp: new Date().toISOString(),
-    unresolved: selected < 0.5 || selected - (ranked[1] ?? 0) < 0.15,
+    unresolved: inUncertaintyBand || conflicts || (result.worthwhileProbability >= 0.7 &&
+      (suggestionProbability < 0.5 || suggestionProbability - (suggestionRanked[1] ?? 0) < 0.15)),
   };
 }
 
@@ -49,14 +56,17 @@ export function typeSafeProvider(apiKey: string, model?: string): JevProvider {
       const response = await client.systemOne({
         state: JSON.stringify(input),
         questions: {
+          researchWorthwhile: noul(
+            "Would further investigation of at least one supplied evidence gap materially improve the operator's next sourcing decision?",
+          ),
           followUp: choice(
-            "Which one follow-up would most improve the operator's next sourcing decision given the source dates, validated evidence and reported gaps? Pick no_additional_research when additional work would not materially improve the decision.",
+            "Which one supplied follow-up would most improve the operator's next sourcing decision?",
             Object.fromEntries(input.options.map(({ id, question, gap }) => [id, `${question} Evidence gap: ${gap}`])),
           ),
         },
       });
       const { choice: answer, probabilities } = response.answers.followUp;
-      return { model: response.model, choice: answer, probabilities: { ...probabilities } };
+      return { model: response.model, choice: answer, probabilities: { ...probabilities }, worthwhileProbability: response.answers.researchWorthwhile.noul };
     },
   };
 }

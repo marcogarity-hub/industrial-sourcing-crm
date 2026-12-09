@@ -1,4 +1,4 @@
-import { mockProviders } from "./src/server/agents/providers.ts";
+import { localProviders } from "./src/server/agents/providers.ts";
 import { Readable } from "node:stream";
 import { defineConfig } from "vitest/config";
 import { type IncomingMessage, type ServerResponse } from "node:http";
@@ -7,6 +7,7 @@ import { routeRequest } from "./src/server/routes.ts";
 import { openLocalPostgres } from "./src/server/local-postgres.ts";
 
 let local: ReturnType<typeof openLocalPostgres> | undefined;
+const localAgentProviders = localProviders(process.env);
 
 async function api(request: IncomingMessage, response: ServerResponse, next: () => void) {
   const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
@@ -27,7 +28,7 @@ async function api(request: IncomingMessage, response: ServerResponse, next: () 
         operator: "Local operator",
         origin: url.origin,
         secure: false,
-        providers: mockProviders(),
+        providers: localAgentProviders,
       });
     } else {
       result = await productionRequest(input);

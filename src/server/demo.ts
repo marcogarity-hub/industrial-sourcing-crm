@@ -40,10 +40,10 @@ export const demoCompanies: CompanyDetail[] = candidates.map((candidate, index) 
             sourceIds: (entry.source_ids ?? []).map((source) => `1:${source}`),
             verificationQuestion: entry.verification_question ?? null,
           })) } satisfies GradingOutput },
-        { id: "demo-jev", run_id: "synthetic-demo", stage: "jev", status: "succeeded", version: "sourcing-follow-up-v1",
+        { id: "demo-jev", run_id: "synthetic-demo", stage: "jev", status: "succeeded", version: "sourcing-follow-up-v2",
           error: null, started_at: date, finished_at: date,
           result: {
-            model: "Synthetic sample", choice: "verify_team_evidence", questionVersion: "sourcing-follow-up-v1",
+            model: "Synthetic sample", choice: "verify_team_evidence", questionVersion: "sourcing-follow-up-v2", worthwhileProbability: 0.91,
             timestamp: date, unresolved: false, probabilities: { verify_team_evidence: 0.81, no_additional_research: 0.19 },
             options: [{ id: "verify_team_evidence", question: "Who leads product deployment?", gap: "Team experience is unverified." },
               { id: "no_additional_research", question: "No additional research", gap: "Use the existing evidence." }],

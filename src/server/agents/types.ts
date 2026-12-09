@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const researchVersion = "sourcing-research-v1";
 export const gradingVersion = "sourcing-grading-v1";
-export const questionVersion = "sourcing-follow-up-v1";
+export const questionVersion = "sourcing-follow-up-v2";
 
 const message = z.string().trim().min(1).max(3000);
 const sourceIds = z.array(message).max(25);
@@ -23,6 +23,7 @@ export const gradingOutput = z.strictObject({
 });
 export const jevOutput = z.strictObject({
   model: message, choice: message, probabilities: z.record(z.string(), z.number().min(0).max(1)),
+  worthwhileProbability: z.number().min(0).max(1),
 });
 
 export type ResearchOutput = z.infer<typeof researchOutput>;

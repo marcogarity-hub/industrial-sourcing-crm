@@ -63,10 +63,11 @@ Use Node.js 24 and Python 3 for migration tests.
 
 ```sh
 npm ci
-CRM_LOCAL_MOCK=1 npm run dev
+ollama pull qwen3:1.7b
+CRM_LOCAL_MOCK=1 OLLAMA_MODEL=qwen3:1.7b npm run dev
 ```
 
-Open http://127.0.0.1:5173 and sign in with `local-crm-password`. Mock mode uses local PostgreSQL storage in the ignored `.crm-dev/` directory and deterministic providers. `CRM_LOCAL_DB=memory://` starts with a temporary workspace. Set `CRM_PASSWORD` to override the local default. Create your own test shortlist or use `crm/demo.json` as a synthetic import.
+Open http://127.0.0.1:5173 and sign in with `local-crm-password`. Local mode uses PostgreSQL storage in the ignored `.crm-dev/` directory. Research and Grader use separate, stateless calls to the same local model with 1,800 and 1,200 token response caps. They analyze approved source facts imported into the CRM; they do not crawl the web. When `OLLAMA_MODEL` is empty, Research and Grader use simulated responses. If `.env` contains `TYPESAFE_API_KEY`, Jev uses that key for the follow-up decision. Without it, Jev is simulated too. `TYPESAFE_MODEL` is optional. `CRM_LOCAL_DB=memory://` starts with a temporary workspace. Set `CRM_PASSWORD` to override the local default. Create your own test shortlist or use `crm/demo.json` as a synthetic import.
 
 ```sh
 npm test -- --run
