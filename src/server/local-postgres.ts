@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { RepositoryError, repositoriesFromRpc } from "./repositories";
+import { RepositoryError, repositoriesFromRpc } from "./repositories.ts";
 
 export async function openLocalPostgres(location = "memory://") {
   const db = await PGlite.create(location);

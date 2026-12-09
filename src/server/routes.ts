@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { createSession, readSession, secureEquals, sessionCookie, validateMutation } from "./auth";
-import { demoCompanies, demoWorkspace } from "./demo";
-import { type CrmRepositories, RepositoryError } from "./repositories";
-import { buildImport, companyPatch } from "./validation";
-import { retryWorkflow, runCompanyWorkflow } from "./agents/orchestrator";
-import { type JevResult, type Providers } from "./agents/types";
+import { createSession, readSession, secureEquals, sessionCookie, validateMutation } from "./auth.ts";
+import { demoCompanies, demoWorkspace } from "./demo.ts";
+import { type CrmRepositories, RepositoryError } from "./repositories.ts";
+import { renderCompanyBrief } from "./brief.ts";
+import { buildImport, companyPatch } from "./validation.ts";
+import { retryWorkflow, runCompanyWorkflow } from "./agents/orchestrator.ts";
+import { type JevResult, type Providers } from "./agents/types.ts";
 
 export type RouteOptions = {
   repositories: () => Promise<CrmRepositories>;
@@ -99,6 +100,18 @@ export async function routeRequest(request: Request, options: RouteOptions) {
       if (method === "GET" && !detail) {
         const company = await repositories.companies.get(Number(id));
         return company ? json(company) : json({ error: "Company not found." }, 404);
+      }
+      if (method === "GET" && detail === "brief") {
+        const company = await repositories.companies.get(Number(id));
+        if (!company) return json({ error: "Company not found." }, 404);
+        return new Response(renderCompanyBrief(company), {
+          headers: {
+            "content-type": "text/markdown; charset=utf-8",
+            "content-disposition": `attachment; filename="company-${Number(id)}-brief.md"`,
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+          },
+        });
       }
       if (method === "POST" && detail === "research" && options.providers) {
         const workflow = await runCompanyWorkflow(Number(id), repositories, options.providers);

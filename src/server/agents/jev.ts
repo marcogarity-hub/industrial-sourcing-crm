@@ -1,5 +1,5 @@
 import { choice, TypeSafeClient } from "@typesafe-ai/sdk";
-import { jevOutput, questionVersion, type FollowUp, type GradingInput, type GradingOutput, type JevProvider, type JevResult } from "./types";
+import { jevOutput, questionVersion, type FollowUp, type GradingInput, type GradingOutput, type JevProvider, type JevResult } from "./types.ts";
 
 export function followUpOptions(grading: GradingOutput, rubric: GradingInput["rubric"]): FollowUp[] {
   const gaps = grading.criteria.flatMap((criterion) => {

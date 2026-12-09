@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createSession, validateMutation, readSession } from "./auth";
+import { createSession, validateMutation, readSession } from "./auth.ts";
 
 test("rejects forged, expired, cross-origin and missing-token sessions", () => {
   const secret = "private test string".repeat(3);

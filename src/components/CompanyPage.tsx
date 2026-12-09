@@ -22,7 +22,8 @@ export function CompanyPage({ company, demo, send, reload }: {
 
   return <>
     <a href={demo ? "/demo" : "/"}>← Company pipeline</a>
-    <div className="page-heading"><div><h1>{company.name}</h1><p>{company.domain ?? "Domain unverified"} · {company.stage}</p></div></div>
+    <div className="page-heading"><div><h1>{company.name}</h1><p>{company.domain ?? "Domain unverified"} · {company.stage}</p></div>
+      {!demo && <a className="button secondary" href={`/api/companies/${company.id}/brief`}>Download brief</a>}</div>
     <div className="columns">
       <div><section className="panel"><h2>Imported evidence</h2>
         {company.evidence.map((item) => <details key={item.id} open>

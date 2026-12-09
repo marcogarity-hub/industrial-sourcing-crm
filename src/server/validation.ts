@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { stages } from "../models";
+import { stages } from "../models.ts";
 
 const identifier = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/);
 const text = z.string().max(10000).refine((value) => value.trim().length > 0);

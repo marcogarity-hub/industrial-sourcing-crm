@@ -8,7 +8,8 @@
     "strict": true,
     "skipLibCheck": true,
     "types": ["node", "vite/client"],
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "api", "tests/e2e", "*.config.ts"]
+  "include": ["src", "api", "tests/e2e", "scripts", "*.config.ts"]
 }

@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "vitest";
-import { exportSqlite, exportTables, migrateSqliteExport } from "./migrate-sqlite";
-import { openLocalPostgres } from "./local-postgres";
+import { exportSqlite, exportTables, migrateSqliteExport } from "./migrate-sqlite.ts";
+import { openLocalPostgres } from "./local-postgres.ts";
 
 test("migrates and compares a Python database twice without overwriting existing changes", async () => {
   const directory = mkdtempSync(join(tmpdir(), "crm-migrate-"));

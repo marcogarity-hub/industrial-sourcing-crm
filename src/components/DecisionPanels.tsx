@@ -5,7 +5,7 @@ import { type GradingOutput, type JevResult, type ResearchOutput } from "../serv
 import { CitationLinks } from "./CitationLinks";
 
 function WorkflowPanels({ workflow, links, demo, send, reload }: {
-  workflow: PublicWorkflow; links: SourceLink[]; demo: boolean; send: Send; reload: () => Promise<void>;
+  workflow: PublicWorkflow; links: (SourceLink & { date: string })[]; demo: boolean; send: Send; reload: () => Promise<void>;
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,9 @@ function WorkflowPanels({ workflow, links, demo, send, reload }: {
       {report ? <>
         <small>{report.date} · {report.model} · {research?.version}</small>
         <ul>{report.claims.map((claim, index) => <li key={index}>{claim.text}
-          <CitationLinks links={links} refs={claim.sourceIds} /><small>{claim.uncertainty}</small>
+          <CitationLinks links={links} refs={claim.sourceIds} />
+          <small>{claim.uncertainty}</small>
+          <small>Evidence captured {Array.from(new Set(links.filter(({ id }) => claim.sourceIds.includes(id)).map(({ date }) => date))).join(", ")}</small>
         </li>)}</ul>
         {report.openQuestions.length > 0 && <><h3>Open questions</h3><ul>
           {report.openQuestions.map((question, index) => <li key={index}>{question}</li>)}
@@ -95,7 +97,7 @@ function WorkflowPanels({ workflow, links, demo, send, reload }: {
 export function DecisionPanels({ company, demo, send, reload }: { company: CompanyDetail; demo: boolean; send: Send; reload: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const links = company.evidence.flatMap((item) => item.source_links_json.map((link) => ({ ...link, id: `${item.id}:${link.id}` })));
+  const links = company.evidence.flatMap((item) => item.source_links_json.map((link) => ({ ...link, id: `${item.id}:${link.id}`, date: item.capture_date })));
   async function start() {
     setBusy(true);
     setError("");

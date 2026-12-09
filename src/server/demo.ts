@@ -1,7 +1,7 @@
-import seed from "../../crm/demo.json";
-import { type CompanyDetail, type Workspace } from "../models";
-import { type GradingOutput, type JevResult, type ResearchOutput } from "./agents/types";
-import { buildImport } from "./validation";
+import seed from "../../crm/demo.json" with { type: "json" };
+import { type CompanyDetail, type Workspace } from "../models.ts";
+import { type GradingOutput, type JevResult, type ResearchOutput } from "./agents/types.ts";
+import { buildImport } from "./validation.ts";
 
 const { run, candidates, leads } = buildImport(seed);
 

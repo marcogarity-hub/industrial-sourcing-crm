@@ -1,8 +1,8 @@
-import { configuredProviders } from "./agents/providers";
-import { readConfig } from "../config";
-import { createRepositories } from "./repositories";
-import { routeRequest } from "./routes";
-import { createServerClient } from "./supabase";
+import { configuredProviders } from "./agents/providers.ts";
+import { readConfig } from "../config.ts";
+import { createRepositories } from "./repositories.ts";
+import { routeRequest } from "./routes.ts";
+import { createServerClient } from "./supabase.ts";
 
 export function productionRequest(request: Request) {
   try {

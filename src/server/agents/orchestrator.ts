@@ -1,11 +1,11 @@
-import { type AttemptStage, type Evidence } from "../../models";
-import { type CrmRepositories, RepositoryError, type WorkflowRecord } from "../repositories";
-import { citationUrl } from "../validation";
-import { followUpOptions, validatedChoice } from "./jev";
+import { type AttemptStage, type Evidence } from "../../models.ts";
+import { type CrmRepositories, RepositoryError, type WorkflowRecord } from "../repositories.ts";
+import { citationUrl } from "../validation.ts";
+import { followUpOptions, validatedChoice } from "./jev.ts";
 import {
   type ApprovedSource, type Providers, type ResearchInput, type GradingInput, type JevInput, type Rubric,
   researchOutput, gradingOutput, researchVersion, gradingVersion, questionVersion,
-} from "./types";
+} from "./types.ts";
 
 const industrialRubric: Rubric = [
   { id: "sector", description: "Industrial sector fit" },

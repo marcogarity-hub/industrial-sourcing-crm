@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { validatedChoice } from "./jev";
+import { validatedChoice } from "./jev.ts";
 
 const options = [
   { id: "verify_stage", question: "What stage?", gap: "Funding is unclear." },

@@ -1,6 +1,6 @@
 import { type SupabaseClient } from "@supabase/supabase-js";
-import { type Attempt, type AttemptStage, type AttemptStatus, type Company, type CompanyDetail, type Decision, type Disposition, type Evidence, type Workspace } from "../models";
-import { type CompanyPatch, type ImportBundle, normalizeDomain } from "./validation";
+import { type Attempt, type AttemptStage, type AttemptStatus, type Company, type CompanyDetail, type Decision, type Disposition, type Evidence, type Workspace } from "../models.ts";
+import { type CompanyPatch, type ImportBundle, normalizeDomain } from "./validation.ts";
 
 export type ImportResult = { added: number; updated: number; already_imported: number; held: number };
 export type EvidenceSnapshot = {
@@ -28,6 +28,7 @@ export function repositoriesFromRpc(rpc: Rpc) {
   return {
     runs: {
       workspace: () => rpc<Workspace>("crm_list"),
+      legacySnapshot: () => rpc<Record<string, Record<string, unknown>[]>>("crm_legacy_snapshot"),
       import: (bundle: ImportBundle) => rpc<ImportResult>("crm_import", { bundle }),
       migrate: (bundle: unknown) => rpc<Record<string, { inserted: number; matched: number }>>("crm_migrate", { bundle }),
     },

@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+.crm-dev/
+*.sqlite3*
+examples/
+test-results/
+playwright-report/

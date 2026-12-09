@@ -1,9 +1,9 @@
 import { expect, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { runCompanyWorkflow, retryWorkflow } from "./orchestrator";
-import { openLocalPostgres } from "../local-postgres";
-import { buildImport } from "../validation";
-import { mockProviders } from "./providers";
+import { runCompanyWorkflow, retryWorkflow } from "./orchestrator.ts";
+import { openLocalPostgres } from "../local-postgres.ts";
+import { buildImport } from "../validation.ts";
+import { mockProviders } from "./providers.ts";
 
 test("persists separate inputs, gates Jev on both results, and retries without replacing successful attempts", async () => {
   const local = await openLocalPostgres();
@@ -28,6 +28,34 @@ test("persists separate inputs, gates Jev on both results, and retries without r
     });
     expect(chooseNext.mock.calls[0][0].sources.length).toBeGreaterThan(0);
     expect(second.attempts[3].result).toMatchObject({ questionVersion: "sourcing-follow-up-v1", model: "mock-jev" });
+  } finally {
+    await local.db.close();
+  }
+});
+
+test("changing research prose leaves grader input unchanged and invalid citations stop the workflow", async () => {
+  const local = await openLocalPostgres();
+  try {
+    await local.repositories.runs.import(buildImport(JSON.parse(readFileSync("crm/demo.json", "utf8"))));
+    const [company] = (await local.repositories.runs.workspace()).companies;
+    const mocks = mockProviders();
+    const research = vi.fn(mocks.research.research);
+    const grade = vi.fn(mocks.grading.grade);
+    const providers = { ...mocks, research: { research }, grading: { grade } };
+    await runCompanyWorkflow(company.id, local.repositories, providers);
+    research.mockImplementationOnce(async (input) => ({
+      ...await mocks.research.research(input),
+      openQuestions: ["A deliberately different research report."],
+    }));
+    await runCompanyWorkflow(company.id, local.repositories, providers);
+    expect(grade.mock.calls[0][0]).toEqual(grade.mock.calls[1][0]);
+    research.mockImplementationOnce(async (input) => ({
+      ...await mocks.research.research(input),
+      claims: [{ text: "Unsupported claim", sourceIds: ["invented-citation"], uncertainty: "Unknown" }],
+    }));
+    const failed = await runCompanyWorkflow(company.id, local.repositories, providers);
+    expect(failed.attempts.map((item) => [item.stage, item.status])).toEqual([["research", "failed"]]);
+    expect(grade).toHaveBeenCalledTimes(2);
   } finally {
     await local.db.close();
   }

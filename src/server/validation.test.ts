@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { buildImport, normalizeDomain } from "./validation";
+import { buildImport, normalizeDomain } from "./validation.ts";
 
 const demo = JSON.parse(readFileSync("crm/demo.json", "utf8"));
 const fixture = { ...demo, run_id: "validation-fixture" };

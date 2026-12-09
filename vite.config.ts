@@ -1,10 +1,10 @@
-import { mockProviders } from "./src/server/agents/providers";
+import { mockProviders } from "./src/server/agents/providers.ts";
 import { Readable } from "node:stream";
 import { defineConfig } from "vitest/config";
 import { type IncomingMessage, type ServerResponse } from "node:http";
-import { productionRequest } from "./src/server/runtime";
-import { routeRequest } from "./src/server/routes";
-import { openLocalPostgres } from "./src/server/local-postgres";
+import { productionRequest } from "./src/server/runtime.ts";
+import { routeRequest } from "./src/server/routes.ts";
+import { openLocalPostgres } from "./src/server/local-postgres.ts";
 
 let local: ReturnType<typeof openLocalPostgres> | undefined;
 

@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { routeRequest, type RouteOptions } from "./routes";
+import { routeRequest, type RouteOptions } from "./routes.ts";
 
 test("keeps public demo reads separate from private routes and requires origin and CSRF for mutations", async () => {
   const options: RouteOptions = {

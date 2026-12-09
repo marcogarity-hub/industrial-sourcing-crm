@@ -53,7 +53,55 @@ Open `http://127.0.0.1:8765`; choose **Sign in** to enter the private workspace.
 
 The collector adds raw `sources` and `coverage` to the run's `input.json`. The verifier returns `verification.json` and the validator emits `verified.json` with the approved evidence. Keep the raw file and the verifier's response outside the downstream agent sessions. Keep API credentials in the collector's environment. For PS5, save each real input and its generated `output.md` together under `ps5/examples/<run-id>/`. The design specifies `candidates.json`, `scores.json`, and `shortlist.json` between the validated evidence and the brief.
 
-### Round 2 TypeScript development
+## Round 2 · Independent research and next-step decisions
 
-Run `npm ci` with Node.js 24, then `npm run dev` to start the React development server.
-Run `npm test -- --run`, `npm run typecheck`, and `npm run build` to verify changes.
+The TypeScript workspace adds independent research, grading and a Jev follow-up recommendation. Open a company in **Pipeline** to start or retry a review, inspect the three results, record an operator decision, or download a Markdown brief. Open an imported run in **Sourcing** to start reviews for all its matched companies. **Public demo** includes a synthetic review for Fieldnote Robotics.
+
+### Run locally
+
+Use Node.js 24 and Python 3 for migration tests.
+
+```sh
+npm ci
+CRM_LOCAL_MOCK=1 npm run dev
+```
+
+Open http://127.0.0.1:5173 and sign in with `local-crm-password`. Mock mode uses local PostgreSQL storage in the ignored `.crm-dev/` directory and deterministic providers. `CRM_LOCAL_DB=memory://` starts with a temporary workspace. Set `CRM_PASSWORD` to override the local default. Create your own test shortlist or use `crm/demo.json` as a synthetic import.
+
+```sh
+npm test -- --run
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+### Configure Vercel and Supabase
+
+1. Create a Supabase development project and apply [the CRM migration](supabase/migrations/0001_crm.sql) through the SQL Editor or Supabase CLI. Grant the server access through the Supabase service role.
+2. Configure a Vercel project for the repository with Node.js 24, the Vite preset, and environment variables from [the example](.env.example). Set the following server-side values for the preview.
+
+   | Variable | Value |
+   |---|---|
+   | `CRM_PASSWORD` | Workspace passphrase, 12 or more characters |
+   | `CRM_SESSION_SECRET` | Random session signing secret, 32 or more characters |
+   | `CRM_OPERATOR` | Name shown in the reviewer audit trail |
+   | `CRM_APP_ORIGIN` | HTTPS origin from which operators open the app |
+   | `SUPABASE_URL` | Supabase project's HTTPS API URL |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key |
+   | `RESEARCH_AGENT_API_KEY`, `RESEARCH_MODEL` | OpenAI key and Chat Completions model for source-linked research |
+   | `GRADER_AGENT_API_KEY`, `GRADING_MODEL` | OpenAI key and Chat Completions model for independent grading |
+   | `TYPESAFE_API_KEY`, `TYPESAFE_MODEL` | TypeSafe key and optional Jev model override |
+
+3. Start with an authorized Vercel preview pointed at the Supabase development project. Test sign-in, shortlist import, a company review, a reviewer decision, and brief download on the configured HTTPS origin. Check that `/demo` serves only synthetic records and that `/api/companies` rejects requests without a session. Reopen the preview in a new browser context, sign in, and confirm that stored results and decisions persist.
+4. For local development using the Supabase and model providers, copy the relevant values into an ignored `.env` and set `CRM_APP_ORIGIN=http://127.0.0.1:5173`. Run `npm run dev`. The research provider summarizes approved imported source facts, and source dates reflect the import snapshots.
+
+### Compare the legacy workspace
+
+Run the migration comparison on a SQLite workspace. The default uses temporary local PostgreSQL storage, reads the SQLite file in read-only mode, prints only row counts, and runs all three mock providers for each migrated company.
+
+```sh
+npm run check:migration -- "$HOME/.local/state/industrial-sourcing-crm/workspace.sqlite3"
+```
+
+After configuring and authorizing a separate Supabase project for the private data, append `--supabase` to migrate and compare there. Migration preserves run and record IDs and rejects conflicting rows. Before switching operators to the TypeScript app, verify the hosted copy and stop the legacy CRM processes that can write to the SQLite workspace.

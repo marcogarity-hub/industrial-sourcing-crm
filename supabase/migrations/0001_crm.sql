@@ -365,3 +365,23 @@ revoke all on function crm_list(), crm_company(bigint), crm_pending_domain(bigin
 grant execute on function crm_list(), crm_company(bigint), crm_pending_domain(bigint),
   crm_create_workflow(bigint,jsonb), crm_workflow(uuid), crm_begin_attempt(uuid,text,jsonb,text),
   crm_finish_attempt(uuid,text,jsonb,text) to service_role;
+
+create function crm_legacy_snapshot() returns jsonb language sql stable set search_path = public as $$
+  select jsonb_build_object(
+    'runs', coalesce((select jsonb_agg(r) from runs r), '[]'),
+    'companies', coalesce((select jsonb_agg(c) from companies c), '[]'),
+    'company_domains', coalesce((select jsonb_agg(d) from company_domains d), '[]'),
+    'pending', coalesce((select jsonb_agg(p) from pending p), '[]'),
+    'evidence', coalesce((select jsonb_agg(e) from evidence e), '[]'),
+    'stage_history', coalesce((select jsonb_agg(h) from stage_history h), '[]')
+  );
+$$;
+revoke all on function crm_legacy_snapshot() from public, anon, authenticated;
+grant execute on function crm_legacy_snapshot() to service_role;
+
+revoke all on runs, companies, company_domains, pending, evidence, stage_history,
+  agent_runs, agent_attempts, next_steps from anon, authenticated;
+grant select, insert, update, delete on runs, companies, company_domains, pending, evidence,
+  stage_history, agent_runs, agent_attempts, next_steps to service_role;
+grant usage, select, update on companies_id_seq, pending_id_seq, evidence_id_seq,
+  stage_history_id_seq to service_role;

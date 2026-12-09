@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { buildImport } from "./validation";
-import { openLocalPostgres } from "./local-postgres";
+import { buildImport } from "./validation.ts";
+import { openLocalPostgres } from "./local-postgres.ts";
 
 let local: Awaited<ReturnType<typeof openLocalPostgres>>;
 beforeAll(async () => { local = await openLocalPostgres(); });
@@ -31,4 +31,21 @@ test("transactionally imports, replays, holds ambiguous identities, and records 
   const lead = pending.find((row) => row.run_id === "ambiguous-fixture" && row.name === company.name)!;
   await expect(repositories.pending.resolve(lead.id, company.id)).resolves.toBe(company.id);
   expect((await repositories.companies.get(company.id))?.evidence).toHaveLength(3);
+});
+
+test("blocks anonymous workspace reads and grants the service role access to the import RPC", async () => {
+  await local.db.exec("set role anon");
+  try {
+    await expect(local.db.query("select crm_list()")).rejects.toThrow(/permission denied/);
+    await expect(local.db.query("select id from companies")).rejects.toThrow(/permission denied/);
+  } finally {
+    await local.db.exec("reset role");
+  }
+  await local.db.exec("set role service_role");
+  try {
+    const result = await local.db.query("select crm_list()");
+    expect(result.rows).toHaveLength(1);
+  } finally {
+    await local.db.exec("reset role");
+  }
 });
