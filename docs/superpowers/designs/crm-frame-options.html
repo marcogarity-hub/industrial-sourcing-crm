@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Industrial Sourcing CRM · UI frames</title>
+  <style>
+    :root { color-scheme: light; --ink:#1c3028; --muted:#65766d; --green:#235b45; --line:#dce5dc; --paper:#f3f5f0; --white:#fff; --lime:#d9edc8; --gold:#f5e5b3; --blue:#dce8ef; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif }
+    header { padding:34px max(24px,calc((100vw - 1450px)/2)); background:#173d30; color:white }
+    header .eyebrow { color:#c8e1be; text-transform:uppercase; letter-spacing:.13em; font-size:11px; font-weight:750 }
+    h1 { font-size:clamp(28px,4vw,42px); letter-spacing:-.04em; margin:8px 0 5px }
+    header p { max-width:750px; color:#e0ebe2; margin:0 }
+    main { max-width:1450px; margin:auto; padding:24px }
+    .topline { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; color:var(--muted) }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+    .card { border:1px solid var(--line); border-radius:16px; background:white; overflow:hidden; box-shadow:0 3px 12px #163b2810 }
+    .card.selected { outline:3px solid #8dbb79 }
+    .cardhead { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding:16px 18px 10px }
+    .cardhead h2 { margin:0; font-size:18px; letter-spacing:-.02em }
+    .cardhead p { color:var(--muted); margin:4px 0 0; font-size:12px }
+    .pick { border:1px solid #b9cabc; background:#fff; color:var(--green); border-radius:999px; padding:6px 10px; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap }
+    .pick:hover,.pick[aria-pressed=true] { background:var(--green); color:white }
+    .preview { height:260px; margin:0 14px; padding:10px; background:#eef2ed; border:1px solid #e2e8e1; border-radius:10px; display:flex; gap:8px; overflow:hidden; font-size:10px }
+    .chrome { background:#173d30; color:white; border-radius:7px; padding:9px 7px; display:flex; flex-direction:column; gap:12px; width:52px; flex:none; font-size:9px; text-align:center }
+    .chrome b { color:#d6ebc9; font-size:13px }
+    .pane { background:white; border:1px solid #e2e8e1; border-radius:6px; padding:10px; min-width:0; overflow:hidden }
+    .pane h3 { font-size:12px; margin:0 0 8px }
+    .muted { color:var(--muted) }
+    .row { padding:7px 5px; border-bottom:1px solid #e9eee8; display:flex; justify-content:space-between; gap:6px }
+    .row strong { font-size:10px }
+    .pill { display:inline-block; padding:3px 6px; border-radius:99px; background:var(--lime); color:#315c38; font-size:9px; white-space:nowrap }
+    .unknown { background:var(--gold); color:#715c1f }
+    .source { color:#315e78; text-decoration:underline; text-underline-offset:2px }
+    .cardfoot { padding:12px 18px 17px; color:#41584d; font-size:12px }
+    .cardfoot b { color:var(--ink) }
+    .mocktop { font-size:10px; color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:7px; margin-bottom:7px }
+    .board { display:grid; grid-template-columns:repeat(4,minmax(85px,1fr)); gap:7px; flex:1; min-width:0 }
+    .column { background:#e7ece6; border-radius:6px; padding:7px; min-width:0 }
+    .column b { font-size:9px; display:block; margin-bottom:6px }
+    .company { background:white; padding:6px; margin:5px 0; border:1px solid #e3e9e2; border-radius:5px; font-size:9px }
+    .company small { display:block; color:var(--muted); margin-top:4px }
+    .stack { display:grid; gap:7px }
+    .score { font-size:22px; font-weight:800; letter-spacing:-.05em }
+    .timeline { border-left:2px solid #d7e3d5; padding-left:10px; margin:8px 0 }
+    .timeline div { margin:6px 0 }
+    .button { background:var(--green); color:white; border-radius:4px; padding:5px 7px; display:inline-block; margin:3px 3px 0 0; font-size:9px }
+    .button.light { background:#e8efe7; color:var(--green) }
+    .queue { width:29%; flex:none }
+    .wide { flex:1 }
+    .rail { width:30%; flex:none }
+    .half { flex:1 }
+    .select-note { display:none; position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#173d30; color:white; padding:12px 18px; border-radius:10px; box-shadow:0 8px 28px #0003; z-index:5 }
+    @media(max-width:900px) { .grid { grid-template-columns:1fr } }
+    @media(max-width:580px) { main { padding:14px } .preview { height:230px } .topline { align-items:flex-start; flex-direction:column } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Industrial Sourcing CRM · design review</div>
+    <h1>Pick the frame for company review</h1>
+    <p>Five ways to organize the same sourcing work: company queue, dated evidence, independent grades, Jev’s next-step recommendation, and the operator’s decision.</p>
+  </header>
+  <main>
+    <div class="topline"><span>Choose a direction; colors and details can still be tuned.</span><span>Calm palette · source links · uncertainty stays visible</span></div>
+    <section class="grid" aria-label="Five CRM UI frame options">
+      <article class="card">
+        <div class="cardhead"><div><h2>1. Sourcing inbox</h2><p>Start from the next company that needs attention.</p></div><button class="pick" type="button">Choose frame 1</button></div>
+        <div class="preview"><nav class="chrome"><b>IS</b>Queue<br>Companies<br>Sources</nav><div class="pane queue"><div class="mocktop">Search companies　⌕</div><h3>Needs review · 12</h3><div class="row"><strong>Northstar Robotics</strong><span class="pill unknown">Team unknown</span></div><div class="row"><strong>Fieldnote Systems</strong><span class="pill">4/6</span></div><div class="row"><strong>Forgepath AI</strong><span class="pill unknown">2 gaps</span></div><div class="row"><strong>Arbor Motion</strong><span class="pill">Ready</span></div></div><div class="pane wide"><div class="mocktop">Northstar Robotics　·　northstar.example　　<strong>Grade: 7/12</strong></div><h3>Next best question</h3><p>Who leads manufacturing deployment?</p><p class="muted">Jev confidence 86% · based on 4 cited sources</p><span class="button">Accept</span><span class="button light">Edit</span><h3 style="margin-top:12px">Latest evidence</h3><p>Product page · captured Dec 6 <span class="source">Open source ↗</span></p></div></div>
+        <div class="cardfoot"><b>Best for:</b> quick triage across many companies. The drawer keeps the main queue in view.</div>
+      </article>
+      <article class="card selected">
+        <div class="cardhead"><div><h2>2. Evidence dossier</h2><p>A readable record page built around what is known.</p></div><button class="pick" type="button" aria-pressed="true">Choose frame 2</button></div>
+        <div class="preview"><nav class="chrome"><b>IS</b>Queue<br>Companies<br>Sources</nav><div class="pane wide"><div class="mocktop">← Companies　/　Northstar Robotics</div><h3>Northstar Robotics <span class="pill">Industrial robotics</span></h3><div class="row"><span>Fit score <b>7 / 12</b></span><span>Evidence <b>4 sources</b></span><span>Updated <b>Dec 6</b></span></div><h3 style="margin-top:10px">Research findings</h3><div class="timeline"><div>Vision-guided cell for short production runs <span class="source">Product page ↗</span></div><div>Deployment dates not stated <span class="pill unknown">Unknown</span></div></div><h3>Rubric</h3><div class="row">Sector fit <span class="pill">2 · supported</span></div><div class="row">Team experience <span class="pill unknown">Unknown</span></div><h3 style="margin-top:10px">Jev recommends: verify deployment leadership</h3></div></div>
+        <div class="cardfoot"><b>Best for:</b> careful review and source checking. Familiar company-profile page with a clear evidence trail.</div>
+      </article>
+      <article class="card">
+        <div class="cardhead"><div><h2>3. Three-column review</h2><p>See company, evidence, and independent judgments together.</p></div><button class="pick" type="button">Choose frame 3</button></div>
+        <div class="preview"><nav class="chrome"><b>IS</b>Queue<br>Companies<br>Sources</nav><div class="pane queue"><div class="mocktop">Review queue · 8</div><div class="row"><strong>Northstar</strong><span class="pill unknown">Review</span></div><div class="row"><strong>Fieldnote</strong><span class="pill">Ready</span></div><div class="row"><strong>Forgepath</strong><span class="pill unknown">Review</span></div><div class="row"><strong>Arbor Motion</strong><span class="pill">New</span></div></div><div class="pane half"><div class="mocktop">Northstar · evidence</div><h3>Research</h3><p>Vision-guided automation for short runs.</p><p class="source">Product page ↗</p><p class="muted">Deployment timing is unknown.</p><h3>Evidence gaps</h3><p class="pill unknown">Team leadership</p><p class="pill unknown">Customer deployments</p></div><div class="pane rail"><h3>Grader · independent</h3><div class="score">7 <small class="muted">/ 12</small></div><p>Team experience <span class="pill unknown">Unknown</span></p><h3>Jev suggests</h3><p>Verify deployment leadership</p><p class="muted">Worthwhile 91% · choice 82%</p><span class="button">Accept</span><span class="button light">Edit</span></div></div>
+        <div class="cardfoot"><b>Best for:</b> comparing the two agents without losing the evidence they saw. <b>Recommended</b> for this workflow.</div>
+      </article>
+      <article class="card">
+        <div class="cardhead"><div><h2>4. Research workbench</h2><p>A focused review surface for one company and one run.</p></div><button class="pick" type="button">Choose frame 4</button></div>
+        <div class="preview"><div class="pane wide"><div class="mocktop">Review run　● Research complete　● Grading complete　● Jev ready</div><h3>Northstar Robotics</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="pane"><h3>Evidence in scope</h3><p>Product page · Dec 6</p><p>Grant record · Nov 18</p><p class="source">2 source links ↗</p></div><div class="pane"><h3>Research agent · qwen3:1.7b</h3><p>2 supported claims</p><p class="pill unknown">1 unresolved question</p></div><div class="pane"><h3>Grader agent · separate input</h3><p>Sector · 2</p><p>Team · Unknown</p></div><div class="pane"><h3>Jev · TypeSafe</h3><p>Investigate deployment team</p><p class="muted">Uncertainty and probabilities</p></div></div></div><aside class="pane" style="width:25%;flex:none"><h3>Your decision</h3><p class="muted">Review the evidence before saving the next action.</p><span class="button">Accept</span><span class="button light">Edit</span><p class="muted">Dismiss</p></aside></div>
+        <div class="cardfoot"><b>Best for:</b> observing run status and auditing each agent’s input and output.</div>
+      </article>
+      <article class="card">
+        <div class="cardhead"><div><h2>5. Pipeline board</h2><p>Stage-based company movement with evidence details on demand.</p></div><button class="pick" type="button">Choose frame 5</button></div>
+        <div class="preview"><nav class="chrome"><b>IS</b>Queue<br>Companies<br>Sources</nav><div class="board"><div class="column"><b>New · 4</b><div class="company">Northstar Robotics<small>7/12 · team unknown</small><span class="pill unknown">Needs review</span></div><div class="company">Forgepath AI<small>5/12 · 2 gaps</small></div></div><div class="column"><b>Researching · 3</b><div class="company">Fieldnote Systems<small>9/12 · 5 sources</small></div><div class="company">Arbor Motion<small>run in progress</small></div></div><div class="column"><b>Qualified · 2</b><div class="company">Morrow Industrial<small>10/12 · current</small></div></div><div class="column"><b>On hold · 3</b><div class="company">Cinder Works<small>region unclear</small></div></div></div></div>
+        <div class="cardfoot"><b>Best for:</b> moving companies through sourcing stages. Can feel busier than the evidence-first frames.</div>
+      </article>
+    </section>
+  </main>
+  <div class="select-note" id="selection" role="status" aria-live="polite"></div>
+  <script>
+    const note = document.querySelector('#selection');
+    document.querySelectorAll('.pick').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.card').forEach(card => card.classList.remove('selected'));
+      const card = button.closest('.card');
+      card.classList.add('selected');
+      document.querySelectorAll('.pick').forEach(item => item.setAttribute('aria-pressed', 'false'));
+      button.setAttribute('aria-pressed', 'true');
+      note.textContent = `${button.textContent.replace('Choose frame ', 'Frame ')} selected for discussion — tell Codex to implement it.`;
+      note.style.display = 'block';
+      clearTimeout(window.noteTimer);
+      window.noteTimer = setTimeout(() => note.style.display = 'none', 4500);
+    }));
+  </script>
+</body>
+</html>

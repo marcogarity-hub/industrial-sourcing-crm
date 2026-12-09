@@ -21,9 +21,9 @@
 - Credentials stay in ignored local `.env`; hosted preview uses only synthetic data and its own deployment secrets.
 - Never run Python and TypeScript applications concurrently against one database until migration and compatibility have been verified.
 
-## CRM Frame Selection (implementation gate)
+## CRM Frame Selection
 
-Before changing the production CRM layout, present these five frames using the existing app's real fields and wait for the operator to choose one:
+The operator selected **Frame 2: Evidence dossier**. The gallery is retained at `docs/superpowers/designs/crm-frame-options.html`. Implement the evidence-first record page; keep the other frames as alternatives only, not as competing production views.
 
 1. **Sourcing inbox:** prioritized company rows on the left; a right-side review drawer shows coverage, next action, and run status.
 2. **Evidence dossier:** company identity and grade summary at top; research claims, source freshness, rubric criteria, and unknowns in a readable vertical dossier.
@@ -33,7 +33,7 @@ Before changing the production CRM layout, present these five frames using the e
 
 Design cues to borrow: folk's compact relationship-oriented group views, Twenty's configurable views and side-panel navigation, and Attio's single-screen record context. Keep sourcing language, clear uncertainty, source citations, and a calm low-chrome visual style; do not add sales outreach features.
 
-Ask the operator to pick a frame and answer: (a) desktop-only or phone-friendly too, (b) which two fields matter most in the pipeline list, and (c) whether the first-run view should be a company queue or the last opened company. The selected frame is implemented in Task 3; until then workflow/API work can continue without reshaping the production UI.
+Implement the selected frame responsively for desktop and phone. Still ask which two fields matter most in the pipeline list and whether the first-run view should be the company queue or last opened company; these answers can tune the pipeline without changing the dossier hierarchy.
 
 ---
 
@@ -82,6 +82,7 @@ Ask the operator to pick a frame and answer: (a) desktop-only or phone-friendly 
 - Create: `api/auth/login.ts`, `api/auth/logout.ts`, `api/sourcing/import.ts`, `api/companies/index.ts`, `api/companies/[id].ts`, `api/companies/[id]/stage.ts`
 - Create: `src/server/auth.ts`, `src/server/validation.ts`, `src/components/AppShell.tsx`, `src/components/SourcingPage.tsx`, `src/components/PipelinePage.tsx`, `src/components/CompanyPage.tsx`
 - Create: `src/components/CompanyPage.test.tsx`, `src/server/auth.test.ts`, `src/server/routes.test.ts`
+- Create: `docs/superpowers/designs/crm-frame-options.html`
 - Modify: `src/App.tsx`, `src/styles.css`
 
 **Interfaces:**
@@ -93,7 +94,7 @@ Ask the operator to pick a frame and answer: (a) desktop-only or phone-friendly 
 - [ ] Write tests for auth rejection, CSRF/session validation, shortlist replay/idempotency, domain matching, ambiguity review, stage history, and React rendering of a company and escaped source content.
 - [ ] Implement secure operator sessions using HTTP-only, Secure-in-production, SameSite cookies and constant-time secret comparison. Validate request origin and CSRF for mutations.
 - [ ] Implement shortlist validation and import through Supabase RPCs. Preserve source link validation and existing Python behavior.
-- [ ] After the operator selects a frame, build responsive React Sourcing, Pipeline, and Company screens in that layout with filters, coverage, evidence, reviewer edits, and history. Retain a usable narrow-screen layout.
+- [ ] Build the selected evidence dossier in the React Company screen: identity and evidence summary, cited research claims, source freshness, rubric rows with explicit unknowns, then Jev recommendation and operator controls. Keep relationship fields and history accessible in a secondary column on desktop and below the dossier on mobile.
 - [ ] Add `/demo` backed only by synthetic rows and read-only API handlers. Test that private IDs or data cannot be fetched through public demo routes.
 - [ ] Run focused tests, full `npm test -- --run`, typecheck, and production build.
 - [ ] Commit the API and interface as `feat: add React CRM workspace and demo`.
