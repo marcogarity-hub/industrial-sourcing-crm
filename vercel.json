@@ -5,6 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/demo", "destination": "/index.html" },
+    { "source": "/demo/companies/:id", "destination": "/index.html" },
     { "source": "/companies/:id", "destination": "/index.html" },
     { "source": "/sourcing", "destination": "/index.html" }
   ]

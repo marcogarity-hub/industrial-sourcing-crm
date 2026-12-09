@@ -1,0 +1,72 @@
+import { useState, type FormEvent } from "react";
+import { type Workspace } from "../models";
+import { type Send } from "../client";
+
+export function SourcingPage({ workspace, send, reload }: { workspace: Workspace; send: Send; reload: () => Promise<void> }) {
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function onImport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const file = new FormData(form).get("shortlist");
+    if (!(file instanceof File) || !file.size) return;
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      const result = await send<{ added: number; updated: number; already_imported: number; held: number }>(
+        "/api/sourcing/import", "POST", await file.text(),
+      );
+      form.reset();
+      setMessage(`${result.added} added · ${result.updated} updated · ${result.already_imported} already imported · ${result.held} held`);
+      await reload();
+    } catch (failure) { setError(String((failure as Error).message)); }
+    finally { setBusy(false); }
+  }
+
+  async function resolve(event: FormEvent<HTMLFormElement>, id: number) {
+    event.preventDefault();
+    const target = new FormData(event.currentTarget).get("target");
+    setError("");
+    setMessage("");
+    try {
+      await send(`/api/pending/${id}/resolve`, "POST", { target: target ? Number(target) : null });
+      await reload();
+      setMessage("Lead resolved.");
+    } catch (failure) { setError((failure as Error).message); }
+  }
+
+  return <>
+    <h1>Sourcing</h1>
+    <section className="panel"><h2>Import shortlist</h2>
+      <form className="filters" onSubmit={onImport}>
+        <label>Shortlist JSON<input type="file" name="shortlist" accept=".json,application/json" required /></label>
+        <button disabled={busy}>{busy ? "Importing…" : "Import"}</button>
+      </form>
+      {message && <p role="status">{message}</p>}{error && <p className="error" role="alert">{error}</p>}
+    </section>
+    <section className="panel"><h2>Run coverage</h2>
+      {workspace.runs.length === 0 && <p>No runs imported.</p>}
+      {workspace.runs.map((run) => <details key={run.run_id}>
+        <summary>{run.run_id} · {run.capture_date} · {run.target_region}</summary>
+        <p>{Object.entries(run.counts_json).map(([name, value]) => `${value} ${name}`).join(" · ")}</p>
+        <ul>{[...run.coverage_json, ...run.validated_provider_coverage_json].map((item, index) =>
+          <li key={index}>{item.source} · {item.status}
+            {"count" in item && item.count != null ? ` · ${item.count} results` : ""}
+            {"checks" in item && item.checks != null ? ` · ${item.checks} checks` : ""}
+            {item.reason ? ` · ${item.reason}` : ""}</li>)}</ul>
+      </details>)}
+    </section>
+    <section className="panel"><h2>Held leads</h2>
+      {workspace.pending.length === 0 && <p>No leads awaiting review.</p>}
+      {workspace.pending.map((lead) => <article className="lead" key={lead.id}>
+        <h3>{lead.name}</h3><p>{lead.reason}</p><form className="filters" onSubmit={(event) => void resolve(event, lead.id)}>
+          <label>Resolution<select name="target"><option value="">Create distinct company</option>
+            {workspace.companies.map((company) => <option key={company.id} value={company.id}>Link to {company.name} ({company.domain ?? "no domain"})</option>)}</select>
+          </label><button className="secondary">Resolve lead</button>
+        </form>
+      </article>)}
+    </section>
+  </>;
+}

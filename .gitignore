@@ -13,3 +13,4 @@ __pycache__/
 dist/
 test-results/
 playwright-report/
+.crm-dev/

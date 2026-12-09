@@ -18,7 +18,7 @@ export type Evidence = {
   capture_date: string;
   rubric_version: string;
   facts_json: Record<string, { value: unknown; source_ids?: string[] | null }>;
-  criteria_json: Record<string, { points: number | "unknown"; reason?: string; verification_question?: string; source_ids?: string[] | null }>;
+  criteria_json: Record<string, { points: number | "unknown"; reason?: string | null; verification_question?: string | null; source_ids?: string[] | null }>;
   total: number | null;
   assessed: number | null;
   source_links_json: SourceLink[];
@@ -30,8 +30,8 @@ export type SourcingRun = {
   rubric_version: string;
   themes_json: string[];
   counts_json: Record<string, number>;
-  coverage_json: { source: string; status: string; count?: number; reason?: string }[];
-  validated_provider_coverage_json: { source: string; status: string; checks?: number; reason?: string }[];
+  coverage_json: { source: string; status: string; count?: number | null; reason?: string | null }[];
+  validated_provider_coverage_json: { source: string; status: string; checks?: number | null; reason?: string | null }[];
 };
 export type Pending = { id: number; name: string; reason: string; run_id: string; capture_date: string };
 export type Workspace = { companies: Company[]; runs: SourcingRun[]; pending: Pending[] };
