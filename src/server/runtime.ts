@@ -1,3 +1,4 @@
+import { configuredProviders } from "./agents/providers";
 import { readConfig } from "../config";
 import { createRepositories } from "./repositories";
 import { routeRequest } from "./routes";
@@ -16,6 +17,7 @@ export function productionRequest(request: Request) {
       operator: process.env.CRM_OPERATOR || "operator",
       origin,
       secure: new URL(origin).protocol === "https:",
+      providers: configuredProviders(config, process.env),
     });
   } catch {
     return Response.json({ error: "Workspace configuration is incomplete." }, { status: 503 });

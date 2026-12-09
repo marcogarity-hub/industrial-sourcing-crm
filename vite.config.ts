@@ -1,3 +1,4 @@
+import { mockProviders } from "./src/server/agents/providers";
 import { Readable } from "node:stream";
 import { defineConfig } from "vitest/config";
 import { type IncomingMessage, type ServerResponse } from "node:http";
@@ -26,6 +27,7 @@ async function api(request: IncomingMessage, response: ServerResponse, next: () 
         operator: "Local operator",
         origin: url.origin,
         secure: false,
+        providers: mockProviders(),
       });
     } else {
       result = await productionRequest(input);

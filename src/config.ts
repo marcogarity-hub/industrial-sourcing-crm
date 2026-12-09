@@ -15,8 +15,8 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     supabaseServiceRoleKey,
     sessionSecret,
     typesafeApiKey: env.TYPESAFE_API_KEY?.trim() || undefined,
-    researchApiKey: env.RESEARCH_API_KEY?.trim() || undefined,
-    gradingApiKey: env.GRADING_API_KEY?.trim() || undefined,
+    researchApiKey: (env.RESEARCH_AGENT_API_KEY || env.RESEARCH_API_KEY)?.trim() || undefined,
+    gradingApiKey: (env.GRADER_AGENT_API_KEY || env.GRADING_API_KEY)?.trim() || undefined,
   };
 }
 

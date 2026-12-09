@@ -1,14 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { type CompanyDetail, type SourceLink, stages } from "../models";
+import { type CompanyDetail, stages } from "../models";
 import { type Send } from "../client";
-
-export function CitationLinks({ links, refs }: { links: SourceLink[]; refs?: string[] | null }) {
-  return <>{(refs ?? []).map((id) => {
-    const source = links.find((link) => link.id === id);
-    if (!source || !/^https:\/\//i.test(source.url)) return null;
-    return <a className="citation" key={id} href={source.url} target="_blank" rel="noreferrer">{id}</a>;
-  })}</>;
-}
+import { CitationLinks } from "./CitationLinks";
+import { DecisionPanels } from "./DecisionPanels";
 
 export function CompanyPage({ company, demo, send, reload }: {
   company: CompanyDetail; demo: boolean; send: Send; reload: () => Promise<void>;
@@ -44,10 +38,10 @@ export function CompanyPage({ company, demo, send, reload }: {
           </li>)}</ul>
           {item.total != null && <p>{item.total} points · {item.assessed ?? "Unknown"} criteria assessed</p>}
         </details>)}
-      </section></div>
+      </section><DecisionPanels company={company} demo={demo} send={send} reload={reload} /></div>
       <aside>
         {!demo && <section className="panel"><h2>Relationship</h2>
-          <form className="stack" onSubmit={save}>
+          <form className="stack" key={company.next_action} onSubmit={save}>
             <label>Stage<select name="stage" defaultValue={company.stage}>{stages.map((stage) => <option key={stage}>{stage}</option>)}</select></label>
             <label>Owner<input name="owner" defaultValue={company.owner} /></label>
             <label>Next action<input name="next_action" defaultValue={company.next_action} /></label>

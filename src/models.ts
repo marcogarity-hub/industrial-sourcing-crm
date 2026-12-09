@@ -16,6 +16,7 @@ export type Evidence = {
   id: number;
   run_id: string;
   capture_date: string;
+  target_region?: string;
   rubric_version: string;
   facts_json: Record<string, { value: unknown; source_ids?: string[] | null }>;
   criteria_json: Record<string, { points: number | "unknown"; reason?: string | null; verification_question?: string | null; source_ids?: string[] | null }>;
@@ -30,6 +31,7 @@ export type SourcingRun = {
   rubric_version: string;
   themes_json: string[];
   counts_json: Record<string, number>;
+  company_ids?: number[];
   coverage_json: { source: string; status: string; count?: number | null; reason?: string | null }[];
   validated_provider_coverage_json: { source: string; status: string; checks?: number | null; reason?: string | null }[];
 };

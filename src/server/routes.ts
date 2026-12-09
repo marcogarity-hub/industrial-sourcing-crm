@@ -3,6 +3,8 @@ import { createSession, readSession, secureEquals, sessionCookie, validateMutati
 import { demoCompanies, demoWorkspace } from "./demo";
 import { type CrmRepositories, RepositoryError } from "./repositories";
 import { buildImport, companyPatch } from "./validation";
+import { retryWorkflow, runCompanyWorkflow } from "./agents/orchestrator";
+import { type JevResult, type Providers } from "./agents/types";
 
 export type RouteOptions = {
   repositories: () => Promise<CrmRepositories>;
@@ -11,10 +13,16 @@ export type RouteOptions = {
   operator: string;
   origin: string;
   secure: boolean;
+  providers?: Providers;
 };
 
 const loginInput = z.strictObject({ password: z.string().max(10000) });
 const resolutionInput = z.strictObject({ target: z.number().int().positive().nullable() });
+const dispositionInput = z.strictObject({
+  action: z.enum(["accept", "edit", "dismiss"]),
+  text: z.string().trim().max(10000).optional(),
+});
+const uuid = z.uuid();
 const maxBodyBytes = 4 * 1024 * 1024;
 const positiveId = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
 
@@ -92,6 +100,10 @@ export async function routeRequest(request: Request, options: RouteOptions) {
         const company = await repositories.companies.get(Number(id));
         return company ? json(company) : json({ error: "Company not found." }, 404);
       }
+      if (method === "POST" && detail === "research" && options.providers) {
+        const workflow = await runCompanyWorkflow(Number(id), repositories, options.providers);
+        return json({ id: workflow.id }, 201);
+      }
       if (method === "PATCH" && detail === "stage") {
         return json(await repositories.companies.edit(Number(id), companyPatch.parse(JSON.parse(await upload(request)))));
       }
@@ -100,10 +112,34 @@ export async function routeRequest(request: Request, options: RouteOptions) {
       const { target } = resolutionInput.parse(JSON.parse(await upload(request)));
       return json({ companyId: await (await options.repositories()).pending.resolve(Number(id), target) });
     }
+    if (action === "agent-runs" && detail === "retry" && method === "POST" && options.providers) {
+      const workflow = await retryWorkflow(uuid.parse(id), await options.repositories(), options.providers);
+      return json({ id: workflow.id });
+    }
+    if (action === "next-steps" && !detail && method === "POST") {
+      const workflowId = uuid.parse(id);
+      const review = dispositionInput.parse(JSON.parse(await upload(request)));
+      const repositories = await options.repositories();
+      const workflow = await repositories.agentRuns.get(workflowId);
+      if (!workflow) return json({ error: "Workflow not found." }, 404);
+      const attempt = workflow.attempts.filter(({ stage }) => stage === "jev").at(-1);
+      const suggestion = attempt?.result as JevResult | null;
+      let text = review.text ?? "";
+      if (review.action === "accept") {
+        const choice = suggestion?.options.find(({ id: option }) => option === suggestion.choice);
+        if (attempt?.status !== "succeeded" || !choice || choice.id === "no_additional_research") {
+          return json({ error: "Choose an action or dismiss this suggestion." }, 400);
+        }
+        text = choice.question;
+      }
+      if (review.action === "edit" && !text) return json({ error: "Enter a follow-up question." }, 400);
+      return json(await repositories.nextSteps.record(workflowId, review.action, review.action === "dismiss" ? "" : text, session.operator));
+    }
     return json({ error: "Route not found." }, 404);
   } catch (error) {
     if (error instanceof RepositoryError) {
       if (error.code === "23505") return json({ error: error.message }, 409);
+      if (error.code === "22023") return json({ error: error.message }, 400);
       if (error.code === "P0002" || error.code === "23503") return json({ error: "Record not found." }, 404);
       return json({ error: "Storage is currently unavailable." }, 503);
     }

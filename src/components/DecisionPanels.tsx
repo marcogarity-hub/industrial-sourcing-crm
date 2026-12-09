@@ -1,0 +1,115 @@
+import { useState, type FormEvent } from "react";
+import { type Send } from "../client";
+import { type CompanyDetail, type PublicWorkflow, type SourceLink } from "../models";
+import { type GradingOutput, type JevResult, type ResearchOutput } from "../server/agents/types";
+import { CitationLinks } from "./CitationLinks";
+
+function WorkflowPanels({ workflow, links, demo, send, reload }: {
+  workflow: PublicWorkflow; links: SourceLink[]; demo: boolean; send: Send; reload: () => Promise<void>;
+}) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const research = workflow.attempts.find(({ stage, status }) => stage === "research" && status === "succeeded");
+  const grading = workflow.attempts.find(({ stage, status }) => stage === "grading" && status === "succeeded");
+  const jev = workflow.attempts.filter(({ stage }) => stage === "jev").at(-1);
+  const report = research?.result as ResearchOutput | undefined;
+  const grades = grading?.result as GradingOutput | undefined;
+  const selection = jev?.result as JevResult | undefined;
+  const selected = selection?.options.find(({ id }) => id === selection.choice);
+  const latest = workflow.attempts.at(-1);
+  const lastDecision = workflow.decisions.at(-1);
+  const retryable = latest?.status === "failed" || latest?.status === "unresolved" ||
+    latest?.status === "running" || !jev;
+
+  async function perform(path: string, data?: unknown) {
+    setBusy(true);
+    setError("");
+    try { await send(path, "POST", data); await reload(); }
+    catch (failure) { setError((failure as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  function edit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void perform(`/api/next-steps/${workflow.id}`, { action: "edit", text: new FormData(event.currentTarget).get("text") });
+  }
+
+  return <details open><summary>Review run · {workflow.created_at.slice(0, 10)}</summary>
+    <section className="decision-section" aria-label="Research report">
+      <h3>Research report</h3>
+      {report ? <>
+        <small>{report.date} · {report.model} · {research?.version}</small>
+        <ul>{report.claims.map((claim, index) => <li key={index}>{claim.text}
+          <CitationLinks links={links} refs={claim.sourceIds} /><small>{claim.uncertainty}</small>
+        </li>)}</ul>
+        {report.openQuestions.length > 0 && <><h3>Open questions</h3><ul>
+          {report.openQuestions.map((question, index) => <li key={index}>{question}</li>)}
+        </ul></>}
+      </> : <p>Research report pending.</p>}
+    </section>
+    <section className="decision-section" aria-label="Independent grades">
+      <h3>Independent grades</h3>
+      {grades ? <><small>{grades.model} · {grading?.version}</small><dl>{grades.criteria.map((criterion) => <div key={criterion.id}>
+        <dt>{criterion.id.replaceAll("_", " ")} · {criterion.score}</dt>
+        <dd>{criterion.rationale} <CitationLinks links={links} refs={criterion.sourceIds} />
+          {criterion.verificationQuestion && <small>{criterion.verificationQuestion}</small>}</dd>
+      </div>)}</dl></> : <p>Independent grading pending.</p>}
+    </section>
+    <section className="decision-section" aria-label="Jev follow-up">
+      <h3>Jev follow-up</h3>
+      {selection ? <>
+        <p><strong>{selection.unresolved ? "Unresolved" : selected?.question}</strong></p>
+        <small>{selection.model} · {selection.questionVersion} · {selection.timestamp.slice(0, 10)}</small>
+        <ul>{selection.options.map((option) => <li key={option.id}>
+          {option.question} · {Math.round((selection.probabilities[option.id] ?? 0) * 100)}%
+          <small>{option.gap}</small>
+        </li>)}</ul>
+      </> : <p>{jev?.status === "unresolved" ? "Jev could not resolve the follow-up." : "Jev follow-up pending."}</p>}
+      {lastDecision && <p>Reviewer {lastDecision.action === "accept" ? "accepted" : lastDecision.action === "edit" ? "edited" : "dismissed"}
+        {lastDecision.text ? ` · ${lastDecision.text}` : ""} <small>{lastDecision.operator} · {lastDecision.created_at.slice(0, 10)}</small></p>}
+      {!demo && jev && jev.status !== "running" && <>
+        <div className="filters">
+          {jev.status === "succeeded" && selected?.id !== "no_additional_research" &&
+            <button disabled={busy} onClick={() => void perform(`/api/next-steps/${workflow.id}`, { action: "accept" })}>Accept follow-up</button>}
+          <button type="button" className="secondary" disabled={busy}
+            onClick={() => void perform(`/api/next-steps/${workflow.id}`, { action: "dismiss" })}>Dismiss</button>
+        </div>
+        <form className="filters" onSubmit={edit}>
+          <label>Follow-up question<input name="text" defaultValue={selected?.id === "no_additional_research" ? "" : selected?.question} required /></label>
+          <button className="secondary" disabled={busy}>Save follow-up</button>
+        </form>
+      </>}
+    </section>
+    {workflow.attempts.some(({ error }) => error) && <details>
+      <summary>Attempt history</summary>
+      <ul>{workflow.attempts.map((item) => <li key={item.id}>{item.stage} · {item.status} · {item.started_at}
+        {item.error && <small>{item.error}</small>}
+      </li>)}</ul>
+    </details>}
+    {!demo && retryable && <button className="secondary" disabled={busy}
+      onClick={() => void perform(`/api/agent-runs/${workflow.id}/retry`)}>Retry review</button>}
+    {error && <p className="error" role="alert">{error}</p>}
+  </details>;
+}
+
+export function DecisionPanels({ company, demo, send, reload }: { company: CompanyDetail; demo: boolean; send: Send; reload: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const links = company.evidence.flatMap((item) => item.source_links_json.map((link) => ({ ...link, id: `${item.id}:${link.id}` })));
+  async function start() {
+    setBusy(true);
+    setError("");
+    try { await send(`/api/companies/${company.id}/research`, "POST"); await reload(); }
+    catch (failure) { setError((failure as Error).message); }
+    finally { setBusy(false); }
+  }
+  return <section className="panel">
+    <div className="section-heading"><h2>Independent review</h2>
+      {!demo && <button disabled={busy} onClick={() => void start()}>{busy ? "Running review…" : "Start research"}</button>}
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+    {!company.workflows.length && <p>No independent review runs yet.</p>}
+    {company.workflows.map((workflow) => <WorkflowPanels key={workflow.id} workflow={workflow} links={links}
+      demo={demo} send={send} reload={reload} />)}
+  </section>;
+}

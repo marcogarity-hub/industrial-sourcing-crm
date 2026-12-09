@@ -291,7 +291,10 @@ grant execute on function crm_import(jsonb), crm_edit_company(bigint,jsonb), crm
 create function crm_list() returns jsonb language sql stable set search_path = public as $$
   select jsonb_build_object(
     'companies', coalesce((select jsonb_agg(c order by lower(c.name), c.id) from companies c), '[]'),
-    'runs', coalesce((select jsonb_agg(r order by r.capture_date desc, r.run_id) from runs r), '[]'),
+    'runs', coalesce((select jsonb_agg(to_jsonb(r) || jsonb_build_object(
+      'company_ids', coalesce((select jsonb_agg(distinct e.company_id) from evidence e
+        where e.run_id = r.run_id and e.company_id is not null), '[]')
+    ) order by r.capture_date desc, r.run_id) from runs r), '[]'),
     'pending', coalesce((select jsonb_agg(p order by p.id) from pending p), '[]')
   );
 $$;
@@ -299,7 +302,7 @@ $$;
 create function crm_company(company bigint) returns jsonb language sql stable set search_path = public as $$
   select to_jsonb(c) || jsonb_build_object(
     'evidence', coalesce((select jsonb_agg(to_jsonb(e) || jsonb_build_object(
-      'capture_date', r.capture_date, 'rubric_version', r.rubric_version
+      'capture_date', r.capture_date, 'rubric_version', r.rubric_version, 'target_region', r.target_region
     ) order by e.id desc) from evidence e join runs r using (run_id) where e.company_id = c.id), '[]'),
     'history', coalesce((select jsonb_agg(h order by h.id desc) from stage_history h where h.company_id = c.id), '[]'),
     'workflows', coalesce((select jsonb_agg(to_jsonb(w) - 'evidence_snapshot' || jsonb_build_object(

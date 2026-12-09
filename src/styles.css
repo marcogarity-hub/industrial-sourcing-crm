@@ -52,3 +52,6 @@ dd { margin: 0; }
 .citation { margin-left: .55rem; font-size: .8rem; }
 .error { color: #8b1e25; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .columns { grid-template-columns: 1fr; } }
+.section-heading { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
+.section-heading h2 { margin: 0; }
+.decision-section { margin: .8rem 0; padding: .65rem 0; border-top: 1px solid #e5ece5; }

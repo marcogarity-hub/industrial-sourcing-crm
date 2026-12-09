@@ -25,6 +25,24 @@ export function SourcingPage({ workspace, send, reload }: { workspace: Workspace
     finally { setBusy(false); }
   }
 
+  async function launch(companyIds: number[]) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    let started = 0;
+    try {
+      for (const companyId of companyIds) {
+        await send(`/api/companies/${companyId}/research`, "POST");
+        started++;
+      }
+      setMessage(`Review runs saved for ${started} companies. Open a company to see results or retry an attempt.`);
+    } catch (failure) {
+      setError(`Saved ${started} of ${companyIds.length} review runs. ${(failure as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function resolve(event: FormEvent<HTMLFormElement>, id: number) {
     event.preventDefault();
     const target = new FormData(event.currentTarget).get("target");
@@ -50,6 +68,8 @@ export function SourcingPage({ workspace, send, reload }: { workspace: Workspace
       {workspace.runs.length === 0 && <p>No runs imported.</p>}
       {workspace.runs.map((run) => <details key={run.run_id}>
         <summary>{run.run_id} · {run.capture_date} · {run.target_region}</summary>
+        {!!run.company_ids?.length && <button disabled={busy} type="button" className="secondary"
+          onClick={() => void launch(run.company_ids!)}>Start research for shortlist</button>}
         <p>{Object.entries(run.counts_json).map(([name, value]) => `${value} ${name}`).join(" · ")}</p>
         <ul>{[...run.coverage_json, ...run.validated_provider_coverage_json].map((item, index) =>
           <li key={index}>{item.source} · {item.status}
