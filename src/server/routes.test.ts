@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { routeRequest, type RouteOptions } from "./routes.ts";
 import { productionRequest } from "./runtime.ts";
+import { GET as dispatch } from "../../api/dispatch.ts";
 
 test("serves the hosted sample without a workspace database or provider credentials", async () => {
   vi.stubEnv("SUPABASE_URL", "");
@@ -10,6 +11,7 @@ test("serves the hosted sample without a workspace database or provider credenti
     const brief = await ask("/api/demo/companies/1/brief");
     expect(brief.headers.get("content-disposition")).toContain("sample-company-1-brief.md");
     expect(await brief.text()).toContain("Synthetic sample");
+    expect((await dispatch(new Request("https://crm.example/api/dispatch?crmRoute=demo/companies/1/brief"))).status).toBe(200);
     expect((await ask("/api/demo/companies/999/brief")).status).toBe(404);
     expect((await ask("/api/demo/companies/1", { method: "PATCH" })).status).toBe(405);
     expect((await ask("/api/companies/1")).status).toBe(503);

@@ -1,5 +1,7 @@
 # Industrial startup sourcing
 
+[Open the public CRM demo](https://industrial-sourcing-crm.vercel.app/demo) to explore a synthetic shortlist and company review.
+
 ## What it does
 
 The sourcing agent plans searches for early-stage manufacturing, robotics, and automation leads. A program collects the raw results. A separate agent verifies the evidence, and a program validates its handoff. The grader scores the resulting candidates and the brief writer reports on up to 30 eligible companies in rank order for human review.
