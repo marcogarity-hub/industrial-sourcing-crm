@@ -16,6 +16,8 @@ function WorkflowPanels({ workflow, links, demo, send, reload }: {
   const grades = grading?.result as GradingOutput | undefined;
   const selection = jev?.result as JevResult | undefined;
   const selected = selection?.options.find(({ id }) => id === selection.choice);
+  const recommendation = selection?.unresolved ? "Follow-up unresolved" : selected?.id === "no_additional_research"
+    ? "No further research recommended" : "Recommended next step";
   const latest = workflow.attempts.at(-1);
   const lastDecision = workflow.decisions.at(-1);
   const retryable = latest?.status === "failed" || latest?.status === "unresolved" ||
@@ -60,13 +62,24 @@ function WorkflowPanels({ workflow, links, demo, send, reload }: {
     <section className="decision-section" aria-label="Jev follow-up">
       <h3>Jev follow-up</h3>
       {selection ? <>
-        <p><strong>{selection.unresolved ? "Unresolved" : selected?.question}</strong></p>
+        <div className="jev-result" data-unresolved={selection.unresolved}>
+          <div>
+            <p className="jev-decision">{recommendation}</p>
+            {selection.unresolved ? <p>Jev didn’t identify a clear next step.</p> : selected?.id !== "no_additional_research" && <p>{selected?.question}</p>}
+          </div>
+          <p className="jev-worthwhile">
+            <strong>{Math.round(selection.worthwhileProbability * 100)}%</strong>
+            <span>Chance that further research is worthwhile</span>
+          </p>
+        </div>
         <small>{selection.model} · {selection.questionVersion} · {selection.timestamp.slice(0, 10)}</small>
-        <p>Chance that further research is worthwhile · {Math.round(selection.worthwhileProbability * 100)}%</p>
-        <ul>{selection.options.map((option) => <li key={option.id}>
-          {option.question} · {Math.round((selection.probabilities[option.id] ?? 0) * 100)}%
-          <small>{option.gap}</small>
-        </li>)}</ul>
+        <details className="jev-options">
+          <summary>Follow-up options and scores</summary>
+          <ul>{selection.options.map((option) => <li key={option.id}>
+            {option.question} · {Math.round((selection.probabilities[option.id] ?? 0) * 100)}%
+            <small>{option.gap}</small>
+          </li>)}</ul>
+        </details>
         {selection.questionVersion === questionVersion && <details><summary>How the recommendation is chosen</summary>
           <p>At {followUpThresholds.stop * 100}% or below, the CRM suggests stopping. Above {followUpThresholds.investigateAbove * 100}%, it suggests a follow-up if the option has at least {followUpThresholds.choiceConfidence * 100}% probability and leads the next option by {followUpThresholds.choiceMargin * 100} percentage points or more. Other results remain unresolved.</p>
         </details>}
@@ -113,6 +126,7 @@ export function DecisionPanels({ company, demo, send, reload }: { company: Compa
     <div className="section-heading"><h2>Independent review</h2>
       {!demo && <button disabled={busy} onClick={() => void start()}>{busy ? "Running review…" : "Start research"}</button>}
     </div>
+    {demo && company.workflows.length > 0 && <p>Synthetic sample results for research, grading, and follow-up.</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {!company.workflows.length && <p>No independent review runs yet.</p>}
     {company.workflows.map((workflow) => <WorkflowPanels key={workflow.id} workflow={workflow} links={links}

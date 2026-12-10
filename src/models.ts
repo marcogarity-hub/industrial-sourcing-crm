@@ -1,4 +1,5 @@
 export type SourceLink = { id: string; url: string };
+export type ApolloContact = { id: string; name: string; title: string };
 
 export const questionVersion = "sourcing-follow-up-v3";
 export const followUpThresholds = {

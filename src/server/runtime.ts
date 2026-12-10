@@ -20,6 +20,7 @@ export function productionRequest(request: Request) {
       origin,
       secure: new URL(origin).protocol === "https:",
       providers: process.env.CRM_HOSTED_DEMO === "1" ? mockProviders() : configuredProviders(config, process.env),
+      apolloApiKey: process.env.CRM_HOSTED_DEMO === "1" ? undefined : process.env.APOLLO_API_KEY?.trim(),
     });
   } catch {
     return Response.json({ error: "Workspace configuration is incomplete." }, { status: 503 });

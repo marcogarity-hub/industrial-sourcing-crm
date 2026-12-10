@@ -7,6 +7,10 @@ test("serves the hosted sample without a workspace database or provider credenti
   try {
     const ask = (path: string, init?: RequestInit) => productionRequest(new Request(`https://crm.example${path}`, init));
     expect(await (await ask("/api/demo/companies/1")).json()).toMatchObject({ name: "Fieldnote Robotics" });
+    const brief = await ask("/api/demo/companies/1/brief");
+    expect(brief.headers.get("content-disposition")).toContain("sample-company-1-brief.md");
+    expect(await brief.text()).toContain("Synthetic sample");
+    expect((await ask("/api/demo/companies/999/brief")).status).toBe(404);
     expect((await ask("/api/demo/companies/1", { method: "PATCH" })).status).toBe(405);
     expect((await ask("/api/companies/1")).status).toBe(503);
   } finally {

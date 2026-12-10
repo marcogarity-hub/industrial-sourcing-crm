@@ -3,7 +3,9 @@ import { createSession, readSession, secureEquals, sessionCookie, validateMutati
 import { demoCompanies, demoWorkspace } from "./demo.ts";
 import { type CrmRepositories, RepositoryError } from "./repositories.ts";
 import { renderCompanyBrief } from "./brief.ts";
-import { buildImport, companyPatch } from "./validation.ts";
+import { buildImport, companyPatch, normalizeDomain } from "./validation.ts";
+import { lookupApolloContacts } from "./apollo.ts";
+import { type ApolloContact, type CompanyDetail } from "../models.ts";
 import { retryWorkflow, runCompanyWorkflow } from "./agents/orchestrator.ts";
 import { type JevResult, type Providers } from "./agents/types.ts";
 
@@ -15,6 +17,7 @@ export type RouteOptions = {
   origin: string;
   secure: boolean;
   providers?: Providers;
+  apolloApiKey?: string;
 };
 
 const loginInput = z.strictObject({ password: z.string().max(10000) });
@@ -29,6 +32,18 @@ const positiveId = (value: string) => /^\d+$/.test(value) && Number.isSafeIntege
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
+}
+
+function downloadBrief(company: CompanyDetail, contacts?: ApolloContact[], demo = false) {
+  const label = demo ? "> Synthetic sample. Research, grades, and the follow-up are illustrative.\n\n" : "";
+  return new Response(label + renderCompanyBrief(company, contacts), {
+    headers: {
+      "content-type": "text/markdown; charset=utf-8",
+      "content-disposition": `attachment; filename="${demo ? "sample-" : ""}company-${company.id}-brief.md"`,
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
 }
 
 async function upload(request: Request) {
@@ -50,13 +65,14 @@ async function upload(request: Request) {
 }
 
 export function routeDemo(request: Request) {
-  const [root, action, id, detail, ...extra] = new URL(request.url).pathname.split("/").slice(1);
+  const [root, action, id, detail, resource, ...extra] = new URL(request.url).pathname.split("/").slice(1);
   if (root !== "api" || action !== "demo") return;
   if (extra.length) return json({ error: "Route not found." }, 404);
   if (request.method !== "GET") return json({ error: "Demo is read-only." }, 405);
-  if (!id && !detail) return json(demoWorkspace);
+  if (!id && !detail && !resource) return json(demoWorkspace);
   const demo = id === "companies" && positiveId(detail ?? "") && demoCompanies.find((company) => company.id === Number(detail));
-  return demo ? json(demo) : json({ error: "Demo company not found." }, 404);
+  if (!demo || (resource && resource !== "brief")) return json({ error: "Demo company not found." }, 404);
+  return resource === "brief" ? downloadBrief(demo, undefined, true) : json(demo);
 }
 
 export async function routeRequest(request: Request, options: RouteOptions) {
@@ -109,18 +125,23 @@ export async function routeRequest(request: Request, options: RouteOptions) {
       if (method === "GET" && detail === "brief") {
         const company = await repositories.companies.get(Number(id));
         if (!company) return json({ error: "Company not found." }, 404);
-        return new Response(renderCompanyBrief(company), {
-          headers: {
-            "content-type": "text/markdown; charset=utf-8",
-            "content-disposition": `attachment; filename="company-${Number(id)}-brief.md"`,
-            "cache-control": "no-store",
-            "x-content-type-options": "nosniff",
-          },
-        });
+        const { apolloApiKey } = options;
+        const { domain, name } = company;
+        const contacts = apolloApiKey && domain
+          ? await Promise.resolve().then(() => lookupApolloContacts(apolloApiKey, normalizeDomain(domain), name)).catch(() => undefined)
+          : undefined;
+        return downloadBrief(company, contacts);
       }
       if (method === "POST" && detail === "research" && options.providers) {
         const workflow = await runCompanyWorkflow(Number(id), repositories, options.providers);
         return json({ id: workflow.id }, 201);
+      }
+      if (method === "POST" && detail === "contacts") {
+        if (!options.apolloApiKey) return json({ error: "Apollo is not connected. Configure APOLLO_API_KEY on the CRM server." }, 503);
+        const company = await repositories.companies.get(Number(id));
+        if (!company) return json({ error: "Company not found." }, 404);
+        if (!company.domain) return json({ error: "Add company evidence with a website domain before searching Apollo." }, 400);
+        return json(await lookupApolloContacts(options.apolloApiKey, normalizeDomain(company.domain), company.name));
       }
       if (method === "PATCH" && detail === "stage") {
         return json(await repositories.companies.edit(Number(id), companyPatch.parse(JSON.parse(await upload(request)))));

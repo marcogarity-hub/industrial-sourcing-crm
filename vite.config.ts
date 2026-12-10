@@ -29,6 +29,7 @@ async function api(request: IncomingMessage, response: ServerResponse, next: () 
         origin: url.origin,
         secure: false,
         providers: localAgentProviders,
+        apolloApiKey: process.env.APOLLO_API_KEY?.trim(),
       });
     } else {
       result = await productionRequest(input);

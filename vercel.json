@@ -6,6 +6,7 @@
   "functions": { "api/**/*.ts": { "maxDuration": 180 } },
   "rewrites": [
     { "source": "/demo", "destination": "/index.html" },
+    { "source": "/demo/sourcing", "destination": "/index.html" },
     { "source": "/demo/companies/:id", "destination": "/index.html" },
     { "source": "/companies/:id", "destination": "/index.html" },
     { "source": "/sourcing", "destination": "/index.html" }

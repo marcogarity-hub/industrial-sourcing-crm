@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { type Workspace } from "../models";
 import { type Send } from "../client";
 
-export function SourcingPage({ workspace, send, reload }: { workspace: Workspace; send: Send; reload: () => Promise<void> }) {
+export function SourcingPage({ workspace, demo, send, reload }: { workspace: Workspace; demo: boolean; send: Send; reload: () => Promise<void> }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,19 +56,23 @@ export function SourcingPage({ workspace, send, reload }: { workspace: Workspace
   }
 
   return <>
-    <h1>Sourcing</h1>
-    <section className="panel"><h2>Import shortlist</h2>
+    <h1>{demo ? "Sample sourcing run" : "Sourcing"}</h1>
+    {demo ? <section className="panel">
+      <h2>Shortlist import</h2>
+      <p>This synthetic run shows the evidence and companies saved after importing a PS5 shortlist. Leads with open questions go to the held-leads queue.</p>
+      <a href="/demo">See companies in the sample pipeline</a>
+    </section> : <section className="panel"><h2>Import shortlist</h2>
       <form className="filters" onSubmit={onImport}>
         <label>Shortlist JSON<input type="file" name="shortlist" accept=".json,application/json" required /></label>
         <button disabled={busy}>{busy ? "Importing…" : "Import"}</button>
       </form>
       {message && <p role="status">{message}</p>}{error && <p className="error" role="alert">{error}</p>}
-    </section>
+    </section>}
     <section className="panel"><h2>Run coverage</h2>
       {workspace.runs.length === 0 && <p>No runs imported.</p>}
-      {workspace.runs.map((run) => <details key={run.run_id}>
+      {workspace.runs.map((run) => <details key={run.run_id} open={demo || undefined}>
         <summary>{run.run_id} · {run.capture_date} · {run.target_region}</summary>
-        {!!run.company_ids?.length && <button disabled={busy} type="button" className="secondary"
+        {!demo && !!run.company_ids?.length && <button disabled={busy} type="button" className="secondary"
           onClick={() => void launch(run.company_ids!)}>Start research for shortlist</button>}
         <p>{Object.entries(run.counts_json).map(([name, value]) => `${value} ${name}`).join(" · ")}</p>
         <ul>{[...run.coverage_json, ...run.validated_provider_coverage_json].map((item, index) =>
@@ -81,11 +85,11 @@ export function SourcingPage({ workspace, send, reload }: { workspace: Workspace
     <section className="panel"><h2>Held leads</h2>
       {workspace.pending.length === 0 && <p>No leads awaiting review.</p>}
       {workspace.pending.map((lead) => <article className="lead" key={lead.id}>
-        <h3>{lead.name}</h3><p>{lead.reason}</p><form className="filters" onSubmit={(event) => void resolve(event, lead.id)}>
+        <h3>{lead.name}</h3><p>{lead.reason}</p>{!demo && <form className="filters" onSubmit={(event) => void resolve(event, lead.id)}>
           <label>Resolution<select name="target"><option value="">Create distinct company</option>
             {workspace.companies.map((company) => <option key={company.id} value={company.id}>Link to {company.name} ({company.domain ?? "no domain"})</option>)}</select>
           </label><button className="secondary">Resolve lead</button>
-        </form>
+        </form>}
       </article>)}
     </section>
   </>;

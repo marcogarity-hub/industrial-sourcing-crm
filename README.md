@@ -39,7 +39,7 @@ Continue only after the command succeeds. Deduplicate the leads in `verified.jso
 
 ## Round 1: Sourcing pipeline
 
-The local CRM turns a completed shortlist into a reviewable pipeline. It records dated evidence, preserves reviewer fields when research is reimported, and puts uncertain or follow-up leads in a decision queue. Open `/demo` on the deployed site to browse the synthetic pipeline, then open a company to see its imported evidence and stage history. The original local CRM requires Python 3.11 or newer.
+The local CRM turns a completed shortlist into a reviewable pipeline. It records dated evidence, preserves reviewer fields when research is reimported, and puts uncertain or follow-up leads in a decision queue. On the deployed site, open `/demo/sourcing` to inspect an example import, source coverage, and held leads. Open `/demo` for the company pipeline, then choose a company to see its imported evidence and stage history. The original local CRM requires Python 3.11 or newer.
 
 From this project directory, start the app with a local passphrase:
 
@@ -55,7 +55,7 @@ The collector adds raw `sources` and `coverage` to the run's `input.json`. The v
 
 ## Round 2 · Independent research and next-step decisions
 
-The TypeScript workspace adds independent research, grading and a Jev follow-up recommendation. Open a company in **Pipeline** to start or retry a review, inspect the three results, record an operator decision, or download a Markdown brief. Open an imported run in **Sourcing** to start reviews for all its matched companies. Open **Fieldnote Robotics** at `/demo/companies/1` to see its evidence dossier with synthetic research, grades and a follow-up.
+The TypeScript workspace adds independent research, grading and a Jev follow-up recommendation. Open a company in **Pipeline** to start or retry a review, inspect the three results, record an operator decision, or download a Markdown brief. Open an imported run in **Sourcing** to start reviews for all its matched companies. Open **Fieldnote Robotics** at `/demo/companies/1` to inspect the dossier, sample research and grades, and the example follow-up. **Download sample brief** exports the same synthetic record. The live Ollama calls and operator actions run in the local workspace.
 
 ### Run locally
 
@@ -70,6 +70,8 @@ CRM_LOCAL_MOCK=1 OLLAMA_MODEL=qwen3:1.7b npm run dev
 Open http://127.0.0.1:5173 and sign in with `local-crm-password`. Local mode uses PostgreSQL storage in the ignored `.crm-dev/` directory. Research and Grader use separate, stateless calls to the same local model with 1,800 and 1,200 token response caps. When `OLLAMA_MODEL` is empty, both use simulated responses. If `.env` contains `TYPESAFE_API_KEY`, Jev sends the two reports and their cited evidence to TypeSafe for the follow-up decision. Otherwise Jev uses a simulated response. `TYPESAFE_MODEL` is optional. `CRM_LOCAL_DB=memory://` starts with a temporary workspace. Set `CRM_PASSWORD` to override the local default. Use `crm/demo.json` as a synthetic import.
 
 Company profiles cover the approved facts in imported shortlists. To expand a profile, collect newer evidence upstream, verify it, and import a dated shortlist covering the same company domain. NSF award records, company product pages, and public pilot announcements can supply evidence without a paid model or search API. The dossier keeps previous snapshots and citations visible. Source dates reflect the captures, and criteria with insufficient evidence remain unknown.
+
+For **Company contacts**, set `APOLLO_API_KEY` in the ignored `.env` and restart the local server. Give the key access to [Apollo People Search](https://docs.apollo.io/reference/people-api-search). Opening a company automatically searches for owners, founders, and executives by domain, with a short server-side cache. Apollo may mask surnames in its zero-credit results. The sidebar and brief also show names supplied in cited company evidence. Work emails and phone numbers require separate enrichment. Public demo records have no Apollo lookup.
 
 ```sh
 npm test -- --run

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "./components/AppShell";
 import { CompanyPage } from "./components/CompanyPage";
 import { PipelinePage } from "./components/PipelinePage";
@@ -9,7 +9,7 @@ import { type CompanyDetail, type Workspace } from "./models";
 export function App() {
   const path = window.location.pathname;
   const demo = path === "/demo" || path.startsWith("/demo/");
-  const sourcing = path === "/sourcing";
+  const sourcing = path === "/sourcing" || path === "/demo/sourcing";
   const companyId = path.match(/\/companies\/(\d+)$/)?.[1];
   const [session, setSession] = useState<Session | null>();
   const [workspace, setWorkspace] = useState<Workspace>();
@@ -20,7 +20,7 @@ export function App() {
     if (!demo) void request<Session>("/api/auth/session").then(setSession, () => setSession(null));
   }, [demo]);
 
-  const send: Send = (url, method, payload) => request(url, method, payload, session?.csrf);
+  const send: Send = useCallback((url, method, payload) => request(url, method, payload, session?.csrf), [session?.csrf]);
   async function reload() {
     const root = demo ? "/api/demo" : "/api";
     if (companyId) setCompany(await request<CompanyDetail>(`${root}/companies/${companyId}`));
@@ -54,7 +54,7 @@ export function App() {
       <form className="stack" onSubmit={login}><label>Workspace password<input type="password" name="password" autoComplete="current-password" required /></label>
         <button>Sign in</button></form>
     </section> : company ? <CompanyPage company={company} demo={demo} send={send} reload={reload} /> :
-      workspace ? (sourcing ? <SourcingPage workspace={workspace} send={send} reload={reload} /> :
+      workspace ? (sourcing ? <SourcingPage workspace={workspace} demo={demo} send={send} reload={reload} /> :
         <PipelinePage companies={workspace.companies} demo={demo} />) :
         !error && <p role="status">Loading workspace…</p>}
   </AppShell>;

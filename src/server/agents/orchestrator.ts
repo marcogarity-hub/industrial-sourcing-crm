@@ -22,7 +22,7 @@ function approvedSources(evidence: Evidence[]): ApprovedSource[] {
     url: citationUrl.parse(link.url),
     date: item.capture_date,
     facts: Object.entries(item.facts_json).flatMap(([field, value]) =>
-      value.source_ids?.includes(link.id) && value.value !== null ? [{ field, value: value.value }] : []),
+      field !== "contact_channels" && value.source_ids?.includes(link.id) && value.value !== null ? [{ field, value: value.value }] : []),
   })));
 }
 
