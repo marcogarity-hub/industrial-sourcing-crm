@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export { questionVersion } from "../../models.ts";
 
-export const researchVersion = "sourcing-research-v1";
-export const gradingVersion = "sourcing-grading-v1";
+export const researchVersion = "sourcing-research-v2";
+export const gradingVersion = "sourcing-grading-v2";
 
 const message = z.string().trim().min(1).max(3000);
 const sourceIds = z.array(message).max(25);
@@ -27,10 +27,13 @@ export const jevOutput = z.strictObject({
   worthwhileProbability: z.number().min(0).max(1),
 });
 
-export type ResearchOutput = z.infer<typeof researchOutput>;
+export type ResearchOutput = z.infer<typeof researchOutput> & {
+  collection?: { status: SourceCollection["status"]; sources: Omit<ApprovedSource, "facts">[] };
+};
 export type GradingOutput = z.infer<typeof gradingOutput>;
 export type JevOutput = z.infer<typeof jevOutput>;
-export type ApprovedSource = { id: string; url: string; date: string; facts: { field: string; value: unknown }[] };
+export type ApprovedSource = { id: string; url: string; date: string; title?: string; facts: { field: string; value: unknown }[] };
+export type SourceCollection = { status: "complete" | "unavailable" | "skipped"; sources: ApprovedSource[] };
 export type ResearchInput = {
   name: string; domain: string | null; date: string; scope: string; sources: ApprovedSource[];
 };
@@ -42,4 +45,6 @@ export type JevResult = JevOutput & { questionVersion: string; options: FollowUp
 export interface ResearchProvider { research(input: ResearchInput): Promise<ResearchOutput> }
 export interface GradingProvider { grade(input: GradingInput): Promise<GradingOutput> }
 export interface JevProvider { chooseNext(input: JevInput): Promise<JevOutput> }
-export type Providers = { research: ResearchProvider; grading: GradingProvider; jev: JevProvider };
+export type Providers = { research: ResearchProvider; grading: GradingProvider; jev: JevProvider;
+  collectSources?: (company: Pick<ResearchInput, "name" | "domain">) => Promise<SourceCollection>;
+};

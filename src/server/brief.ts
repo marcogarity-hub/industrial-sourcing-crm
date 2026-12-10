@@ -96,12 +96,13 @@ export function renderCompanyBrief(company: CompanyDetail, apolloContacts?: Apol
   return lines.join("\n") + "\n";
 }
 
-function appendReview(lines: string[], workflow: CompanyDetail["workflows"][number], sources: SourceLink[]) {
+function appendReview(lines: string[], workflow: CompanyDetail["workflows"][number], importedSources: SourceLink[]) {
   lines.push("", `## Independent review · ${escapeMarkdown(workflow.created_at.slice(0, 10))}`, "");
   const reported = workflow?.attempts.find(({ stage, status }) => stage === "research" && status === "succeeded");
   const graded = workflow?.attempts.find(({ stage, status }) => stage === "grading" && status === "succeeded");
   const chosen = workflow?.attempts.filter(({ stage }) => stage === "jev").at(-1);
   const research = reported?.result as ResearchOutput | undefined;
+  const sources = [...importedSources, ...(research?.collection?.sources ?? [])];
   const grading = graded?.result as GradingOutput | undefined;
   const jev = chosen?.result as JevResult | null;
   lines.push("### Research report", "");
@@ -111,9 +112,20 @@ function appendReview(lines: string[], workflow: CompanyDetail["workflows"][numb
       lines.push(`- ${escapeMarkdown(claim.text)}${links(sources, claim.sourceIds)} — ${escapeMarkdown(claim.uncertainty)}`);
     }
     for (const question of research.openQuestions) lines.push(`- Open question: ${escapeMarkdown(question)}`);
+    const collection = research.collection;
+    if (collection?.status === "unavailable") lines.push("", "NSF lookup was unavailable. Review used imported evidence.");
+    if (collection?.status === "complete") {
+      lines.push("", "#### NSF award search", "");
+      if (!collection.sources.length) lines.push("No matching NSF award records in the search results.");
+      for (const source of collection.sources) {
+        const label = source.title ?? sourceLabel(source.id);
+        lines.push(`-${links([{ id: label, url: source.url }], [label])} · Captured ${escapeMarkdown(source.date)}`);
+      }
+    }
   } else lines.push("No completed research report.");
   lines.push("", "### Independent grading", "");
   if (grading) {
+    lines.push(`${grading.criteria.filter(({ score }) => score === "unknown").length} of ${grading.criteria.length} criteria have insufficient evidence.`, "");
     for (const item of grading.criteria) {
       const question = item.verificationQuestion ? ` Follow-up: ${escapeMarkdown(item.verificationQuestion)}` : "";
       const score = item.score === "unknown" ? "Unknown" : `${item.score} / 2`;

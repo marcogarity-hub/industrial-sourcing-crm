@@ -8,12 +8,12 @@ import {
 } from "./types.ts";
 
 const industrialRubric: Rubric = [
-  { id: "sector", description: "Industrial sector fit" },
+  { id: "sector", description: "Industrial sector fit: 2 for a direct factory use case, 1 for an adjacent industrial use case, 0 for a documented unrelated market" },
   { id: "stage", description: "Early-stage company fit" },
   { id: "region", description: "Presence in the target region" },
   { id: "size", description: "Company size appropriate for its stage" },
   { id: "team", description: "Relevant professional team experience" },
-  { id: "progress", description: "MVP or commercialization progress" },
+  { id: "progress", description: "Commercialization: 2 for documented production use, 1 for a documented MVP or pilot, 0 for evidence the product remains at concept stage" },
 ];
 
 function approvedSources(evidence: Evidence[]): ApprovedSource[] {
@@ -48,16 +48,18 @@ async function requireWorkflow(id: string, repositories: CrmRepositories) {
 export async function runCompanyWorkflow(companyId: number, repositories: CrmRepositories, providers: Providers) {
   const company = await repositories.companies.get(companyId);
   if (!company) throw new RepositoryError("Company not found.", "P0002");
+  const identity = { name: company.name, domain: company.domain };
+  const collection = await providers.collectSources?.(identity);
   const workflow = await repositories.agentRuns.start(companyId, {
-    company: { name: company.name, domain: company.domain }, evidence: company.evidence,
+    company: identity, evidence: company.evidence, ...(collection && { collection }),
   });
   return retryWorkflow(workflow.id, repositories, providers);
 }
 
 export async function retryWorkflow(id: string, repositories: CrmRepositories, providers: Providers): Promise<WorkflowRecord> {
   const workflow = await requireWorkflow(id, repositories);
-  const { company, evidence } = workflow.evidence_snapshot;
-  const sources = approvedSources(evidence);
+  const { company, evidence, collection } = workflow.evidence_snapshot;
+  const sources = [...approvedSources(evidence), ...(collection?.sources ?? [])];
   const date = workflow.created_at.slice(0, 10);
   const researchInput: ResearchInput = {
     ...company, date, scope: "Document current known company identity, product, deployment, and remaining sourcing questions.", sources,
@@ -90,7 +92,12 @@ export async function retryWorkflow(id: string, repositories: CrmRepositories, p
     const result = researchOutput.parse(await providers.research.research(researchInput));
     if (result.date !== date) throw new Error("Research report date does not match the run.");
     for (const claim of result.claims) validateCitations(claim.sourceIds, sources, true);
-    return result;
+    return collection ? {
+      ...result, collection: {
+        status: collection.status,
+        sources: collection.sources.map(({ id, url, date, title }) => ({ id, url, date, title })),
+      },
+    } : result;
   });
   if (!research) return requireWorkflow(id, repositories);
 
@@ -106,7 +113,17 @@ export async function retryWorkflow(id: string, repositories: CrmRepositories, p
         throw new Error("Numeric grades require evidence and unknowns require a verification question.");
       }
     }
-    return result;
+    const awardIds = new Set(collection?.sources.map(({ id: sourceId }) => sourceId));
+    return { ...result, criteria: result.criteria.map((criterion) => {
+      const requiresObservedEvidence = ["stage", "progress", "deployment", "deployment_readiness"].includes(criterion.id);
+      if (criterion.score === "unknown" || !requiresObservedEvidence ||
+          !criterion.sourceIds.every((sourceId) => awardIds.has(sourceId))) return criterion;
+      return {
+        ...criterion, score: "unknown" as const,
+        rationale: "Only NSF award records were cited. They establish funding for proposed work.",
+        verificationQuestion: "What dated company or customer evidence supports the claimed stage or deployment?",
+      };
+    }) };
   });
   if (!grading) return requireWorkflow(id, repositories);
 

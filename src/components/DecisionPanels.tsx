@@ -4,7 +4,7 @@ import { followUpThresholds, questionVersion, type CompanyDetail, type PublicWor
 import { type GradingOutput, type JevResult, type ResearchOutput } from "../server/agents/types";
 import { CitationLinks } from "./CitationLinks";
 
-function WorkflowPanels({ workflow, links, demo, send, reload }: {
+function WorkflowPanels({ workflow, links: importedLinks, demo, send, reload }: {
   workflow: PublicWorkflow; links: (SourceLink & { date: string })[]; demo: boolean; send: Send; reload: () => Promise<void>;
 }) {
   const [error, setError] = useState("");
@@ -13,6 +13,8 @@ function WorkflowPanels({ workflow, links, demo, send, reload }: {
   const grading = workflow.attempts.find(({ stage, status }) => stage === "grading" && status === "succeeded");
   const jev = workflow.attempts.filter(({ stage }) => stage === "jev").at(-1);
   const report = research?.result as ResearchOutput | undefined;
+  const links = [...importedLinks, ...(report?.collection?.sources ?? [])];
+  const collected = report?.collection;
   const grades = grading?.result as GradingOutput | undefined;
   const selection = jev?.result as JevResult | undefined;
   const selected = selection?.options.find(({ id }) => id === selection.choice);
@@ -41,6 +43,10 @@ function WorkflowPanels({ workflow, links, demo, send, reload }: {
       <h3>Research report</h3>
       {report ? <>
         <small>{report.date} · {report.model} · {research?.version}</small>
+        {collected?.status === "complete" && <p>{collected.sources.length
+          ? `NSF award records matched by recipient name: ${collected.sources.length}`
+          : "No matching NSF award records in the search results."}</p>}
+        {collected?.status === "unavailable" && <p>NSF lookup was unavailable. Review used imported evidence.</p>}
         <ul>{report.claims.map((claim, index) => <li key={index}>{claim.text}
           <CitationLinks links={links} refs={claim.sourceIds} />
           <small>{claim.uncertainty}</small>
@@ -49,12 +55,20 @@ function WorkflowPanels({ workflow, links, demo, send, reload }: {
         {report.openQuestions.length > 0 && <><h3>Open questions</h3><ul>
           {report.openQuestions.map((question, index) => <li key={index}>{question}</li>)}
         </ul></>}
+        {collected && collected.sources.length > 0 && <details>
+          <summary>NSF award sources</summary>
+          <ul>{collected.sources.map((source) => <li key={source.id}>
+            <a href={source.url} target="_blank" rel="noreferrer">{source.title ?? source.id}</a>
+            <small>Captured {source.date}</small>
+          </li>)}</ul>
+        </details>}
       </> : <p>Research report pending.</p>}
     </section>
     <section className="decision-section" aria-label="Independent grades">
       <h3>Independent grades</h3>
-      {grades ? <><small>{grades.model} · {grading?.version}</small><dl>{grades.criteria.map((criterion) => <div key={criterion.id}>
-        <dt>{criterion.id.replaceAll("_", " ")} · {criterion.score}</dt>
+      {grades ? <><small>{grades.model} · {grading?.version}</small>
+      <p>{grades.criteria.filter(({ score }) => score === "unknown").length} of {grades.criteria.length} criteria have insufficient evidence.</p><dl>{grades.criteria.map((criterion) => <div key={criterion.id}>
+        <dt>{criterion.id.replaceAll("_", " ")} · {criterion.score === "unknown" ? "Unknown" : `${criterion.score} / 2`}</dt>
         <dd>{criterion.rationale} <CitationLinks links={links} refs={criterion.sourceIds} />
           {criterion.verificationQuestion && <small>{criterion.verificationQuestion}</small>}</dd>
       </div>)}</dl></> : <p>Independent grading pending.</p>}

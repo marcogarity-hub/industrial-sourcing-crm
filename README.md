@@ -21,10 +21,10 @@ To run the collector, create an `input.json` in your run folder. Include the sea
 }
 ```
 
-From the assignments repo, with Python 3.9 or newer, run:
+From this repository's root, with Python 3.9 or newer, run:
 
 ```sh
-python3 ps5/collect_sources.py /path/to/run/input.json
+python3 collect_sources.py /path/to/run/input.json
 ```
 
 The target region defaults to the United States. NSF searches U.S. recipients nationwide unless you specify a `state` such as `OH` or a different `country` code in an NSF query. NSF requires no API key. Set `PS5_EXA_STARTER_KEY` from an [Exa Starter account](https://exa.ai/pricing) without paid billing. To use Reddit, add a `reddit` search list and set `PS5_REDDIT_FREE_TOKEN` to an approved free access token with read scope and `PS5_REDDIT_USER_AGENT` to the app's registered user-agent string. Use the returned links to find first-party evidence. Each source's result or availability is recorded in the run input.
@@ -32,7 +32,7 @@ The target region defaults to the United States. NSF searches U.S. recipients na
 After collection, start a fresh session with tools, network access, and credentials disabled. Supply the instructions in [`verify-sources`](skills/verify-sources/SKILL.md), the raw `input.json` as data, and the SHA-256 printed by `shasum -a 256 /path/to/run/input.json`. Save the verifier's JSON response as `verification.json`, then run:
 
 ```sh
-python3 ps5/validate_evidence.py /path/to/run/input.json /path/to/run/verification.json > /path/to/run/verified.json
+python3 validate_evidence.py /path/to/run/input.json /path/to/run/verification.json > /path/to/run/verified.json
 ```
 
 Continue only after the command succeeds. Deduplicate the leads in `verified.json` into `candidates.json` and give the grader those two files and the rubric. Pass the top 30 eligible companies, or all eligible companies if fewer qualify, to the brief agent along with the verified source links and coverage counts. Use a separate session with tools and credentials disabled for each agent, and save its response yourself. Review the brief as the final human step.
@@ -82,6 +82,31 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
+
+### Replay a sourcing run from a clean checkout
+
+Use Node.js 24. From the repository root:
+
+```sh
+npm ci
+npm run sourcing:replay
+npm run --silent sourcing:replay -- --brief > /tmp/crm-sample-brief.md
+```
+
+The replay uses the bundled synthetic shortlist, temporary PostgreSQL storage and simulated research, grading and Jev. Expect six companies, three completed simulated stages for Northline Machine Vision, and a reviewer decision that survives a duplicate import and a dated evidence update. The second command writes the resulting Markdown brief. The replay needs no API keys, Ollama or running CRM.
+
+### Import a shortlist and run real local reviews
+
+With the local CRM server stopped, run either command from the repository root. The command uses the same `.crm-dev/` database as the local CRM unless `CRM_LOCAL_DB` points elsewhere.
+
+```sh
+npm run sourcing:import -- /path/to/shortlist.json
+CRM_NSF_RESEARCH=1 OLLAMA_MODEL=qwen3:1.7b npm run sourcing:import -- /path/to/shortlist.json --review
+```
+
+Start Ollama before using `--review`. The command validates and imports the shortlist, then reviews matched companies sequentially. Run it again after a provider failure to retry incomplete stages for a matching latest review. Held leads stay in the sourcing decision queue. Open the CRM to review results and set an outreach disposition. Jev remains simulated without a TypeSafe key. If you supply that key, Jev sends the cited evidence to TypeSafe as described above.
+
+Set `CRM_NSF_RESEARCH=1` when starting the local CRM to use the same lookup from a company page. The lookup sends the company name to the public NSF Awards API and adds up to three U.S. award records with matching recipient names. The review preserves the sources it used across retries and shows them in the company review and brief. Awards describe proposed work and may share a company name, so confirm entity identity and actual deployment with independent evidence. A missing award does not count against the company. If the grader cites only collected NSF awards for stage or deployment, the CRM records that criterion as unknown and asks for corroboration. This command starts from a completed PS5 shortlist. The earlier discovery and verification steps are documented above.
 
 ### Configure Vercel and Supabase
 

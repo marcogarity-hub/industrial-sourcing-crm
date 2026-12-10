@@ -61,3 +61,40 @@ test("changing research prose leaves grader input unchanged and invalid citation
     await local.db.close();
   }
 });
+
+test("freezes collected evidence across retries and exposes new citations in the dossier", async () => {
+  const local = await openLocalPostgres();
+  try {
+    await local.repositories.runs.import(buildImport(readFileSync("crm/demo.json", "utf8")));
+    const company = (await local.repositories.runs.workspace()).companies.find(({ domain }) => domain === "northline.example")!;
+    const sources = [{ id: "nsf-111", url: "https://www.nsf.gov/awardsearch/showAward?AWD_ID=111",
+      title: "Synthetic award", date: "2026-12-08", facts: [{ field: "proposed_work", value: "Prototype a test fixture." }] }];
+    const mocks = mockProviders();
+    const collectSources = vi.fn(async () => ({ status: "complete" as const, sources }));
+    const research = vi.fn(mocks.research.research).mockRejectedValueOnce(new Error("Unavailable"));
+    const grade = vi.fn(async (input: Parameters<typeof mocks.grading.grade>[0]) => {
+      const result = await mocks.grading.grade(input);
+      const criterion = result.criteria.find(({ id }) => id === "deployment_readiness");
+      if (!criterion) throw new Error("Demo criterion is missing.");
+      Object.assign(criterion, { score: 1, sourceIds: ["nsf-111"], verificationQuestion: null });
+      return result;
+    });
+    const providers = { ...mocks, collectSources, research: { research }, grading: { grade } };
+    const run = await runCompanyWorkflow(company.id, local.repositories, providers);
+    await retryWorkflow(run.id, local.repositories, providers);
+    expect(collectSources).toHaveBeenCalledTimes(1);
+    expect(research.mock.calls[1][0].sources).toContainEqual(sources[0]);
+    expect(grade.mock.calls[0][0].sources).toContainEqual(sources[0]);
+    const dossier = await local.repositories.companies.get(company.id);
+    expect(dossier?.workflows[0].attempts[1].result).toMatchObject({
+      collection: { status: "complete", sources: [{ id: "nsf-111", title: "Synthetic award" }] },
+    });
+    expect(dossier?.workflows[0].attempts[2].result).toMatchObject({
+      criteria: expect.arrayContaining([expect.objectContaining({
+        id: "deployment_readiness", score: "unknown", sourceIds: ["nsf-111"],
+      })]),
+    });
+  } finally {
+    await local.db.close();
+  }
+});

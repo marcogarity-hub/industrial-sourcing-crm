@@ -1,11 +1,13 @@
 import { type SupabaseClient } from "@supabase/supabase-js";
 import { type Attempt, type AttemptStage, type AttemptStatus, type Company, type CompanyDetail, type Decision, type Disposition, type Evidence, type Workspace } from "../models.ts";
+import { type SourceCollection } from "./agents/types.ts";
 import { type CompanyPatch, type ImportBundle, normalizeDomain } from "./validation.ts";
 
 export type ImportResult = { added: number; updated: number; already_imported: number; held: number };
 export type EvidenceSnapshot = {
   company: Pick<Company, "name" | "domain">;
   evidence: Evidence[];
+  collection?: SourceCollection;
 };
 export type WorkflowRow = {
   id: string; company_id: number; evidence_snapshot: EvidenceSnapshot; created_at: string;
